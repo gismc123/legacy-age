@@ -257,6 +257,7 @@ When all Acceptance Criteria are checked, perform the following before marking t
 
 - [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-1.2.md` documenting the actual completion date, any deviations from the plan, decisions made during implementation that are not captured in this document, and any surprises or lessons learned.
 - [ ] **Update MASTER_CONTEXT.md:** Review `roadmap/MASTER_CONTEXT.md` for any architectural decisions made or changed during this sub-phase. Append a revision note at the bottom of the file if anything contradicts or extends the canonical reference.
+- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all items in this Completion Tasks section.
 
 ---
 
