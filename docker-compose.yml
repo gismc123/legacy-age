@@ -1,2 +1,61 @@
-# Service definitions — populated in Phase 1.2
-services: {}
+services:
+
+  postgres:
+    image: postgres:16.3-alpine
+    env_file: .env
+    ports:
+      - "1021:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    networks:
+      - legacy_net
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $$POSTGRES_USER -d $$POSTGRES_DB"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 10s
+
+  redis:
+    image: redis:7.4-alpine
+    env_file: .env
+    command: ["redis-server", "--requirepass", "${REDIS_PASS}", "--appendonly", "yes"]
+    ports:
+      - "1022:6379"
+    volumes:
+      - redisdata:/data
+    networks:
+      - legacy_net
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a $$REDIS_PASS ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+      start_period: 5s
+
+  api:
+    build: .
+    env_file: .env
+    ports:
+      - "1020:3000"
+    networks:
+      - legacy_net
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "curl --fail http://localhost:3000/health || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+networks:
+  legacy_net:
+    driver: bridge
+
+volumes:
+  pgdata:
+  redisdata:

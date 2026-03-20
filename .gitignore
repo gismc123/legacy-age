@@ -17,5 +17,8 @@ redisdata/
 # Logs
 *.log
 
+# Test coverage
+coverage/
+
 # macOS
 .DS_Store

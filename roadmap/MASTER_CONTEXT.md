@@ -360,3 +360,16 @@ Phases 07 and 08 can begin in parallel once Phase 06 is stable.
 
 *This document is frozen once Phase 02 begins. Changes require a formal revision
 note appended to this file.*
+
+---
+
+## Revision Notes
+
+### Phase 1.3 — 2026-03-20
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 1.3 and are recorded here for Phase 02 authors:
+
+- **Throttler TTL unit:** `@nestjs/throttler` v6 uses **milliseconds** for `ttl`, not seconds. The configured values are `ttl: 60_000` (= 60 s). Phase 02 authors applying `@Throttle` decorators must use milliseconds.
+- **Per-token throttling deferred to Phase 02:** The roadmap specifies throttling by JWT `sub`, but the custom `JwtThrottlerGuard` depends on the JWT system from Phase 02. Phase 02 must implement `JwtThrottlerGuard extends ThrottlerGuard` and register it as the global guard, replacing the default IP-based guard.
+- **`no-var-requires` ESLint rule disabled globally:** `package.json` is read at runtime via `require()` in `main.ts` and `health.controller.ts`. Future contributors must not add `@ts-ignore` or `ban-ts-comment` suppressions — these ESLint rules remain active.
+- **Response envelope bypass mechanism:** Use `@SkipEnvelope()` decorator (from `src/common/decorators/skip-envelope.decorator.ts`) on any controller class or handler method to opt out of the `{ ok, data, meta }` wrapper. The health endpoint uses this.
