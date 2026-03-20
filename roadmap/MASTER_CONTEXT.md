@@ -373,3 +373,20 @@ note appended to this file.*
 - **Per-token throttling deferred to Phase 02:** The roadmap specifies throttling by JWT `sub`, but the custom `JwtThrottlerGuard` depends on the JWT system from Phase 02. Phase 02 must implement `JwtThrottlerGuard extends ThrottlerGuard` and register it as the global guard, replacing the default IP-based guard.
 - **`no-var-requires` ESLint rule disabled globally:** `package.json` is read at runtime via `require()` in `main.ts` and `health.controller.ts`. Future contributors must not add `@ts-ignore` or `ban-ts-comment` suppressions — these ESLint rules remain active.
 - **Response envelope bypass mechanism:** Use `@SkipEnvelope()` decorator (from `src/common/decorators/skip-envelope.decorator.ts`) on any controller class or handler method to opt out of the `{ ok, data, meta }` wrapper. The health endpoint uses this.
+
+### Phase 2.1 — 2026-03-20
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 2.1:
+
+- **BIGINT → JavaScript string:** TypeORM 0.3.x returns PostgreSQL `BIGINT` columns as JavaScript `string`, not `number` or `BigInt`. All entity properties typed against BIGINT columns (`food`, `wood`, `stone`, `iron`, `gold`, `tick`, `prodPerTick`) are declared as `string`. Phase 2.2 (Resource Calculus) and 2.3 (Heartbeat) must parse these strings before performing arithmetic — use `BigInt(value)` or a fixed-point helper.
+- **Definite assignment assertions on entity properties:** TypeScript `strict: true` (which enables `strictPropertyInitialization`) requires all class properties to be initialized in constructors. TypeORM assigns properties via reflection, not constructors. All entity properties use the `!` non-null assertion (`id!: string`). This is the project-wide convention for entity files.
+- **Migration runner:** `npx typeorm-ts-node-commonjs migration:run -d src/data-source.ts` with `DB_HOST=localhost DB_PORT=1021` overrides for local development. The `data-source.ts` file lives in `src/` and references TypeScript source paths — it is only for the CLI and is not imported by the NestJS runtime.
+- **Partial unique index for city capitals:** The constraint "one capital per player" is implemented as a partial unique index (`WHERE is_capital = true`) created with raw SQL in the migration. TypeORM entity decorators do not reliably emit partial indexes in all scenarios; raw SQL is authoritative for this constraint.
+
+### Phase 2.2 — 2026-03-20
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 2.2:
+
+- **Formula module is a plain TypeScript file, not a NestJS service.** `src/buildings/resource-calculus.ts` exports pure functions and is imported directly by Phase 2.3 and Phase 04 callers. No `@Injectable()` — the functions have no side effects and no dependencies, so DI overhead is unwarranted.
+- **`Number()` not `BigInt()` for formula inputs.** Despite the Phase 2.1 note recommending `BigInt(value)` for BIGINT parsing, the resource calculus formulas operate on ordinary JavaScript numbers. The maximum fixed-point value in scope (Farm P(20) = 2,216,838; D(20) = 15,728,640) is well within `Number.MAX_SAFE_INTEGER`. Callers must use `Number(entity.prodPerTick)` before passing values to these functions. The `BigInt` path is reserved for future arithmetic that accumulates values over millions of ticks.
+- **Phase document lookup tables contain arithmetic errors.** The pre-computed example values in `02_Phase_2.2_Resource_Calculus.md` are incorrect for L=15, L=20 (all types), Sawmill L=10, and Farm C(L=10). The canonical values are in `roadmap/02_Core_Engine/fixtures/phase-2.2-lookup-tables.md`. The formula definitions themselves are correct and have been faithfully implemented.

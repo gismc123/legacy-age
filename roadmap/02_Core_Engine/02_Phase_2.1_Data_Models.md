@@ -2,7 +2,7 @@
 ### Sub-Phase of: 02 Core Engine
 ### The Exact PostgreSQL Table Relations
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** 1.3 (NestJS scaffold running; TypeORM configured; `synchronize: false`)
 **Blocks:** 2.2 (Resource Calculus — formulas are stored/cached in these tables),
             2.3 (The Heartbeat — tick job writes to these tables)
@@ -283,9 +283,9 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-2.1.md` documenting the actual completion date, any deviations from the plan, decisions made during implementation that are not captured in this document, and any surprises or lessons learned.
-- [ ] **Update MASTER_CONTEXT.md:** Review `roadmap/MASTER_CONTEXT.md` for any architectural decisions made or changed during this sub-phase. Append a revision note at the bottom of the file if anything contradicts or extends the canonical reference.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all items in this Completion Tasks section.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-2.1.md` documenting the actual completion date, any deviations from the plan, decisions made during implementation that are not captured in this document, and any surprises or lessons learned.
+- [x] **Update MASTER_CONTEXT.md:** Review `roadmap/MASTER_CONTEXT.md` for any architectural decisions made or changed during this sub-phase. Append a revision note at the bottom of the file if anything contradicts or extends the canonical reference.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all items in this Completion Tasks section.
 
 ---
 

@@ -1,5 +1,5 @@
 SHELL := /bin/bash
-.PHONY: up down destroy dev logs migrate seed lint test build
+.PHONY: up down destroy dev logs migrate migrate-down seed lint test build
 
 up: ## Start all services and build images (preserves data volumes)
 	docker compose up -d --build
@@ -39,11 +39,14 @@ dev: ## Start API with hot-reload (Postgres and Redis must already be running vi
 logs: ## Follow logs for all services, or a single service: make logs SERVICE=api
 	docker compose logs -f $(SERVICE)
 
-migrate:
-	@echo "not yet implemented — will run TypeORM migrations (Phase 02)"
+migrate: ## Run all pending TypeORM migrations against the local Postgres container (port 1021)
+	DB_HOST=localhost DB_PORT=1021 npx typeorm-ts-node-commonjs migration:run -d src/data-source.ts
 
-seed:
-	@echo "not yet implemented — will run world seed script (Phase 02)"
+migrate-down: ## Revert the most recent TypeORM migration
+	DB_HOST=localhost DB_PORT=1021 npx typeorm-ts-node-commonjs migration:revert -d src/data-source.ts
+
+seed: ## Alias for migrate — seed data is applied via the second migration file
+	$(MAKE) migrate
 
 lint: ## Run ESLint on all .ts files in src/ (exit 0 = clean)
 	npx eslint src/ --ext .ts --max-warnings 0
