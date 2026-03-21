@@ -6,6 +6,7 @@ import { ThrottlerModule } from '@nestjs/throttler';
 
 import { HealthModule } from './health/health.module';
 import { GameClockModule } from './game-clock/game-clock.module';
+import { GlobalConfigModule } from './global-config/global-config.module';
 import { AuthModule } from './auth/auth.module';
 import { PlayersModule } from './players/players.module';
 import { CitiesModule } from './cities/cities.module';
@@ -79,6 +80,9 @@ import { MilitaryModule } from './military/military.module';
     ]),
 
     // ── Feature modules ───────────────────────────────────────────────────
+    // Phase 2.4 — must initialise before any service that reads game constants
+    GlobalConfigModule,
+
     GameClockModule,
     HealthModule,
 

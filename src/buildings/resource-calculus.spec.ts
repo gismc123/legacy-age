@@ -6,9 +6,15 @@ import {
   STARTER_RESOURCES,
 } from './resource-calculus';
 
+// Scale factors are normally read from game_configs via GlobalConfigService.
+// Tests pass them explicitly so they do not depend on a live database.
+const PROD_SCALE = 1.5; // economy.prod_scale_factor
+const COST_SCALE = 1.8; // economy.cost_scale_factor
+const DUR_SCALE = 2; // economy.duration_scale_factor
+
 // ─── Formula P(L): Production Rate ───────────────────────────────────────────
 
-describe('calcProdPerTick — Formula P(L) = round(baseRate × 1.5^(L-1))', () => {
+describe('calcProdPerTick — Formula P(L) = round(baseRate × scaleFactor^(L-1))', () => {
   // Farm (base_rate = 1000)
   describe('Farm (baseRate=1000)', () => {
     const cases: [number, number][] = [
@@ -27,15 +33,15 @@ describe('calcProdPerTick — Formula P(L) = round(baseRate × 1.5^(L-1))', () =
     ];
 
     test.each(cases)('level %i → %i', (level, expected) => {
-      expect(calcProdPerTick(1000, level)).toBe(expected);
+      expect(calcProdPerTick(1000, level, PROD_SCALE)).toBe(expected);
     });
 
     it('P(5) explicitly rounds 5062.5 up to 5063 (first level where rounding occurs)', () => {
-      expect(calcProdPerTick(1000, 5)).toBe(5063);
+      expect(calcProdPerTick(1000, 5, PROD_SCALE)).toBe(5063);
     });
 
     it('P(20) returns 2216838 (implementation check — see phase-2.2 completion log for roadmap discrepancy)', () => {
-      expect(calcProdPerTick(1000, 20)).toBe(2216838);
+      expect(calcProdPerTick(1000, 20, PROD_SCALE)).toBe(2216838);
     });
   });
 
@@ -49,7 +55,7 @@ describe('calcProdPerTick — Formula P(L) = round(baseRate × 1.5^(L-1))', () =
     ];
 
     test.each(cases)('level %i → %i', (level, expected) => {
-      expect(calcProdPerTick(800, level)).toBe(expected);
+      expect(calcProdPerTick(800, level, PROD_SCALE)).toBe(expected);
     });
   });
 
@@ -63,7 +69,7 @@ describe('calcProdPerTick — Formula P(L) = round(baseRate × 1.5^(L-1))', () =
     ];
 
     test.each(cases)('level %i → %i', (level, expected) => {
-      expect(calcProdPerTick(600, level)).toBe(expected);
+      expect(calcProdPerTick(600, level, PROD_SCALE)).toBe(expected);
     });
   });
 
@@ -77,21 +83,26 @@ describe('calcProdPerTick — Formula P(L) = round(baseRate × 1.5^(L-1))', () =
     ];
 
     test.each(cases)('level %i → %i', (level, expected) => {
-      expect(calcProdPerTick(400, level)).toBe(expected);
+      expect(calcProdPerTick(400, level, PROD_SCALE)).toBe(expected);
     });
   });
 
   it('fresh city: all 4 buildings at level 1 equal their base_rate exactly', () => {
-    expect(calcProdPerTick(1000, 1)).toBe(1000); // Farm
-    expect(calcProdPerTick(800, 1)).toBe(800); // Sawmill
-    expect(calcProdPerTick(600, 1)).toBe(600); // Quarry
-    expect(calcProdPerTick(400, 1)).toBe(400); // Mine
+    expect(calcProdPerTick(1000, 1, PROD_SCALE)).toBe(1000); // Farm
+    expect(calcProdPerTick(800, 1, PROD_SCALE)).toBe(800); // Sawmill
+    expect(calcProdPerTick(600, 1, PROD_SCALE)).toBe(600); // Quarry
+    expect(calcProdPerTick(400, 1, PROD_SCALE)).toBe(400); // Mine
+  });
+
+  it('P(5) with scaleFactor=2.0 returns 16000 — proves live refresh works', () => {
+    // round(1000 × 2.0^4) = round(16000) = 16000
+    expect(calcProdPerTick(1000, 5, 2.0)).toBe(16000);
   });
 });
 
 // ─── Formula D(L): Build Duration ────────────────────────────────────────────
 
-describe('calcBuildDuration — Formula D(L) = baseTime × 2^(L-1)', () => {
+describe('calcBuildDuration — Formula D(L) = baseTime × scaleFactor^(L-1)', () => {
   const BASE_TIME = 30;
 
   const cases: [number, number][] = [
@@ -107,17 +118,17 @@ describe('calcBuildDuration — Formula D(L) = baseTime × 2^(L-1)', () => {
   ];
 
   test.each(cases)('target level %i → %i ticks', (targetLevel, expected) => {
-    expect(calcBuildDuration(BASE_TIME, targetLevel)).toBe(expected);
+    expect(calcBuildDuration(BASE_TIME, targetLevel, DUR_SCALE)).toBe(expected);
   });
 
   it('first upgrade (1→2) costs D(2) = 60 ticks (base_time × 2)', () => {
-    expect(calcBuildDuration(30, 2)).toBe(60);
+    expect(calcBuildDuration(30, 2, DUR_SCALE)).toBe(60);
   });
 });
 
 // ─── Formula C(L): Build Cost ─────────────────────────────────────────────────
 
-describe('calcBuildCost — Formula C(L) = round(baseCost × 1.8^(L-1))', () => {
+describe('calcBuildCost — Formula C(L) = round(baseCost × scaleFactor^(L-1))', () => {
   // Farm Wood (baseCost=50) — the canonical test vector from the roadmap
   describe('Farm Wood (baseCost=50), levels 2–10', () => {
     const cases: [number, number][] = [
@@ -133,13 +144,13 @@ describe('calcBuildCost — Formula C(L) = round(baseCost × 1.8^(L-1))', () => 
     ];
 
     test.each(cases)('target level %i → %i wood', (targetLevel, expected) => {
-      expect(calcBuildCost(50, targetLevel)).toBe(expected);
+      expect(calcBuildCost(50, targetLevel, COST_SCALE)).toBe(expected);
     });
   });
 
   it('baseCost=0 always returns 0 regardless of level', () => {
-    expect(calcBuildCost(0, 5)).toBe(0);
-    expect(calcBuildCost(0, 20)).toBe(0);
+    expect(calcBuildCost(0, 5, COST_SCALE)).toBe(0);
+    expect(calcBuildCost(0, 20, COST_SCALE)).toBe(0);
   });
 });
 

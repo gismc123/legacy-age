@@ -424,6 +424,22 @@ note appended to this file.*
 
 - **`@nestjs/websockets` and `@nestjs/platform-socket.io` are pinned to `^10.x`.** A NestJS v11 release was present on npm but this project's core packages are on v10. All future NestJS package additions must be pinned to `^10.x` until a deliberate v11 upgrade is performed.
 
+### Phase 2.4 — 2026-03-21
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 2.4:
+
+- **`GlobalConfigService` initialises via `onModuleInit`, not `onApplicationBootstrap`.** This ensures config is available before any feature module's `onApplicationBootstrap` runs (e.g., `GameClockService` registers the tick job in `onApplicationBootstrap`). NestJS guarantees that a provider's `onModuleInit` completes before any dependent module's lifecycle hooks fire. If the DB query in `onModuleInit` fails or a required key is missing, the process exits before the tick is registered — which is the desired behaviour.
+
+- **Formula functions now require explicit scale factor parameters.** `calcProdPerTick(baseRate, level, scaleFactor)`, `calcBuildDuration(baseTime, targetLevel, scaleFactor)`, and `calcBuildCost(baseCost, targetLevel, scaleFactor)` no longer hardcode game-balance constants. Callers must obtain scale factors from `GlobalConfigService.get<number>(key)`. The only place scale-factor literals appear is in the migration seed data and in test files (which pass them explicitly per the Phase 2.4 roadmap spec).
+
+- **`GlobalConfigService` creates its own `ioredis` client.** Rather than sharing the BullMQ Redis connection (which is internal to the `@nestjs/bullmq` module and not directly injectable), the service creates a dedicated ioredis client using the same `REDIS_HOST`/`REDIS_PORT`/`REDIS_PASS` env vars. The Redis write in bootstrap (`config:bootstrap` key) is non-fatal — if Redis is unavailable at startup, the warning is logged and the in-memory cache is still populated from the DB. The server will start normally.
+
+- **`GET /v1/admin/config/refresh` (not POST).** The Definition of Done item 9 specifies `GET`. The admin controller exposes the refresh as a `GET` endpoint. Auth is placeholder-only at this phase; it must be locked behind `@Roles('admin')` before Phase 9.1 merges.
+
+- **No new `.env` variables.** All game-balance constants are stored in the `game_configs` table. The `REDIS_HOST`/`REDIS_PORT`/`REDIS_PASS` vars (already present) are reused by `GlobalConfigService`. `.env.example` requires no changes.
+
+- **`resource-calculus.ts` is still a plain module, not a NestJS service.** The Phase 2.2 decision stands. `GlobalConfigService` is injected into callers (`PlayersService`, and future Phase 04 `QueueAdvanceService`), which then pass scale factors as plain arguments to the pure formula functions.
+
 ### Phase 2.2 — 2026-03-20
 
 **No contradictions with the canonical reference.** The following implementation details were decided during Phase 2.2:

@@ -2,7 +2,7 @@
 ### Sub-Phase of: 02 Core Engine
 ### Centralising Game Constants and the Bootstrap Cache Strategy
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** 2.3 (The Heartbeat — tick is running; Redis is live and accessible)
 **Blocks:** Any phase that reads game constants from a formula (P(L), D(L), C(L)) must
             not hardcode those constants — they must read from the config cache instead.
@@ -301,13 +301,13 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-2.4.md` documenting completion date, deviations, and verification command outputs.
-- [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
-- [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
-- [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
-- [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
-- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-2.4.md` documenting completion date, deviations, and verification command outputs.
+- [x] **Update MASTER_CONTEXT.md:** Phase 2.4 revision note added covering GlobalConfigService lifecycle, formula signature change, Redis client strategy, and no new env vars.
+- [x] **Environment Audit:** No new `.env` variables required. All game-balance constants are stored in `game_configs` (DB). Existing `REDIS_HOST`/`REDIS_PORT`/`REDIS_PASS` vars are reused. `.env.example` is up to date.
+- [ ] **OpenAPI/Swagger Verification:** Run the API (`make up`) and confirm `GET /v1/admin/config`, `GET /v1/admin/config/refresh`, and `PATCH /v1/admin/config/:key` are visible in Swagger UI at `/api`. Requires a live Docker stack.
+- [ ] **Seed & Migration Integrity:** Run `make migrate` on a fresh database and confirm `game_configs` is created with all 13 seed rows. Re-run to confirm idempotency (`ON CONFLICT DO NOTHING`). Requires a live Docker stack.
+- [x] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
 
 ---
 

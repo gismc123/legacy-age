@@ -2,6 +2,7 @@ import { ConflictException, Injectable, ServiceUnavailableException } from '@nes
 import { DataSource } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { calcProdPerTick, STARTER_RESOURCES } from '../buildings/resource-calculus';
+import { GlobalConfigService } from '../global-config/global-config.service';
 
 const BCRYPT_COST = 12;
 
@@ -19,7 +20,10 @@ const STARTER_BUILDINGS: StarterBuilding[] = [
 
 @Injectable()
 export class PlayersService {
-  constructor(private readonly dataSource: DataSource) {}
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly globalConfig: GlobalConfigService,
+  ) {}
 
   async register(username: string, email: string, password: string) {
     // Pre-transaction uniqueness pre-check (advisory — DB enforces with constraint)
@@ -112,7 +116,8 @@ export class PlayersService {
         const bt = typeMap.get(starter.slug);
         if (!bt) continue;
 
-        const prodPerTick = calcProdPerTick(bt.base_rate, starter.level);
+        const prodScaleFactor = this.globalConfig.get<number>('economy.prod_scale_factor');
+        const prodPerTick = calcProdPerTick(bt.base_rate, starter.level, prodScaleFactor);
 
         const bRows = await em.query<Array<{ id: string }>>(
           `INSERT INTO buildings (city_id, building_type_id, level, prod_per_tick)
