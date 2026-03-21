@@ -1,7 +1,7 @@
 #!/bin/sh
 
-# Block .env files from being committed
-if git diff --cached --name-only | grep -qE '^\.env$|^\.env\.'; then
+# Block real .env files from being committed (.env.example and .env.example.* are allowed)
+if git diff --cached --name-only | grep -E '^\.env$|^\.env\.' | grep -qvE '\.example'; then
   echo "ERROR: Never commit .env files. Remove them from staging with: git reset HEAD .env"
   exit 1
 fi
