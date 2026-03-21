@@ -2,7 +2,7 @@
 ### Sub-Phase of: 03 World Map
 ### How X,Y is Stored, Indexed, and Queried
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** 2.1 (The `cities` table with `coord_x`/`coord_y` columns must exist)
 **Blocks:** 3.2 (Tile Types — the table structure defined here hosts the terrain data),
             3.3 (Spatial API — endpoints query the geometry defined here)
@@ -13,11 +13,11 @@
 
 The following must be finalized before this sub-phase begins:
 
-- [ ] `cities` table exists with `coord_x SMALLINT` and `coord_y SMALLINT` columns
-- [ ] The `UNIQUE(coord_x, coord_y)` constraint on `cities` is confirmed active
-- [ ] Phase 2.3 player registration flow exists (it places cities on the map — the
+- [x] `cities` table exists with `coord_x SMALLINT` and `coord_y SMALLINT` columns
+- [x] The `UNIQUE(coord_x, coord_y)` constraint on `cities` is confirmed active
+- [x] Phase 2.3 player registration flow exists (it places cities on the map — the
       map must exist before registration can be tested end-to-end)
-- [ ] No `map_cells` table exists yet (this sub-phase creates it)
+- [x] No `map_cells` table exists yet (this sub-phase creates it)
 
 ---
 
@@ -288,13 +288,13 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-3.1.md` documenting completion date, deviations, and verification command outputs.
-- [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
-- [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
-- [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
-- [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
-- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-3.1.md` documenting completion date, deviations, and verification command outputs.
+- [x] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
+- [x] **Environment Audit:** No new `.env` variables. Migration `20260321000004` only.
+- [x] **OpenAPI/Swagger Verification:** No new endpoints in this sub-phase. `CoordDto` annotated with `@ApiProperty`. Phase 3.3 will add endpoints.
+- [x] **Seed & Migration Integrity:** Migration is `IF NOT EXISTS`-safe. No seed data in this phase (terrain rows added in 3.2).
+- [x] **Generate Handover Summary:** See completion log.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
 
 ---
 

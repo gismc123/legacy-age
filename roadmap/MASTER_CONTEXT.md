@@ -440,6 +440,20 @@ note appended to this file.*
 
 - **`resource-calculus.ts` is still a plain module, not a NestJS service.** The Phase 2.2 decision stands. `GlobalConfigService` is injected into callers (`PlayersService`, and future Phase 04 `QueueAdvanceService`), which then pass scale factors as plain arguments to the pure formula functions.
 
+### Phase 3.1 — 2026-03-21
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 3.1:
+
+- **`geometry.ts` is the canonical distance library.** `euclidean`, `chebyshev`, `marchTicks`, and `isValidCoord` live in `src/map/geometry.ts`. All subsystems (march advance, combat range, API validation) must import from this module — do not re-implement these formulas inline.
+
+- **`map_cells.terrain_id DEFAULT 0` is a migration safety net only.** `terrain_types` uses `SMALLSERIAL` (IDs start at 1). The default `0` exists so the `CREATE TABLE` statement does not require an immediate FK-valid value. Phase 3.2 world generation will set every cell's `terrain_id` to a valid row before any cell is read in production. The default is never relied upon at runtime.
+
+- **`map_cells` is created empty.** The table is populated by the Phase 3.2 world seed script. No rows exist after this migration runs alone. Phase 3.3 spatial API endpoints must not be called before Phase 3.2 world generation completes.
+
+- **Player registration random-coord placeholder (from Phase 2.3) must be replaced in Phase 3.3.** The current `PlayersService` picks random coordinates with a retry loop. Phase 3.3 replaces this with a proper `SELECT x, y FROM map_cells WHERE occupant_id IS NULL AND is_buildable = true LIMIT 1` (leveraging `idx_map_cells_empty_buildable`).
+
+- **`CoordDto` is the only permitted coordinate validation path.** API handlers receiving `(x, y)` from the client must use `CoordDto` (from `src/map/dto/coord.dto.ts`) in the NestJS pipe layer. The `isValidCoord` utility is for internal service-layer checks only (e.g., validating coordinates computed by game logic before a DB write).
+
 ### Phase 2.2 — 2026-03-20
 
 **No contradictions with the canonical reference.** The following implementation details were decided during Phase 2.2:
