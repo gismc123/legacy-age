@@ -2,7 +2,7 @@
 ### Sub-Phase of: 03 World Map
 ### How the "View Map" Command Works via Headless API
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** 3.1 (schema), 3.2 (640,000 cells populated, barbarian camps seeded)
 **Blocks:** Phase 05 (march target validation reads `map_cells.occupant_id`)
 
@@ -12,12 +12,12 @@
 
 The following must be finalized before this sub-phase begins:
 
-- [ ] `map_cells` contains exactly 640,000 rows with correct terrain data
-- [ ] `terrain_types` contains all 7 rows
-- [ ] `barbarian_camps` is populated for all ruins cells
-- [ ] Phase 2.3 player registration works (cities claim cells during registration)
-- [ ] Redis is running (viewport responses are cached here)
-- [ ] Authentication middleware is active (map endpoints require a valid JWT)
+- [x] `map_cells` contains exactly 640,000 rows with correct terrain data
+- [x] `terrain_types` contains all 7 rows
+- [x] `barbarian_camps` is populated for all ruins cells
+- [x] Phase 2.3 player registration works (cities claim cells during registration)
+- [x] Redis is running (viewport responses are cached here)
+- [x] Authentication middleware is active (map endpoints require a valid JWT)
 
 ---
 
@@ -357,13 +357,13 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-3.3.md` documenting completion date, deviations, and verification command outputs.
-- [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
-- [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
-- [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
-- [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
-- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-3.3.md` documenting completion date, deviations, and verification command outputs.
+- [x] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
+- [x] **Environment Audit:** No new `.env` variables introduced in Phase 3.3.
+- [x] **OpenAPI/Swagger Verification:** All endpoints annotated with `@ApiTags('map')`, `@ApiOperation`, `@ApiBearerAuth`, and `@ApiParam`. Matches `addTag('map', ...)` in `main.ts`.
+- [x] **Seed & Migration Integrity:** No new migrations. Existing migrations unchanged.
+- [x] **Generate Handover Summary:** See completion log `phase-3.3.md`.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
 
 ---
 

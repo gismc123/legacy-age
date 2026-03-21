@@ -71,10 +71,13 @@ destroyed.
 | Mountains | 10% | Yes | +20% Iron |
 | Fertile | 8% | Yes | +20% Food |
 | Lake | 5% | No | None |
-| Ruins | 4% | No | None (barbarian camp spawn) |
+| Ruins | 4% | Yes* | None (barbarian camp spawn) |
 
 Terrain bonuses are applied to the cached `prod_per_tick` value at building
 level-up time, not recalculated every tick.
+
+*Ruins `is_buildable = true` at the schema level. A Phase 09 application-layer guard will
+prevent player city placement on Ruins cells. The column itself remains true.
 
 ### 3.2 Barbarian Camps
 
@@ -479,3 +482,21 @@ note appended to this file.*
 - **Formula module is a plain TypeScript file, not a NestJS service.** `src/buildings/resource-calculus.ts` exports pure functions and is imported directly by Phase 2.3 and Phase 04 callers. No `@Injectable()` — the functions have no side effects and no dependencies, so DI overhead is unwarranted.
 - **`Number()` not `BigInt()` for formula inputs.** Despite the Phase 2.1 note recommending `BigInt(value)` for BIGINT parsing, the resource calculus formulas operate on ordinary JavaScript numbers. The maximum fixed-point value in scope (Farm P(20) = 2,216,838; D(20) = 15,728,640) is well within `Number.MAX_SAFE_INTEGER`. Callers must use `Number(entity.prodPerTick)` before passing values to these functions. The `BigInt` path is reserved for future arithmetic that accumulates values over millions of ticks.
 - **Phase document lookup tables contain arithmetic errors.** The pre-computed example values in `02_Phase_2.2_Resource_Calculus.md` are incorrect for L=15, L=20 (all types), Sawmill L=10, and Farm C(L=10). The canonical values are in `roadmap/02_Core_Engine/fixtures/phase-2.2-lookup-tables.md`. The formula definitions themselves are correct and have been faithfully implemented.
+
+### Phase 3.3 — 2026-03-21
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 3.3:
+
+- **`MapService` is the canonical entry point for all spatial queries.** `src/map/map.service.ts` exposes `viewport()`, `cell()`, `findNearestEmpty()`, `claimCell()`, and `invalidateViewportCache()`. Phase 05 (march target validation) must read `map_cells.occupant_id` via `MapService.cell()` — do not bypass it with raw queries from other services.
+
+- **Viewport cache is flushed entirely on any occupancy change.** The spec allows tracking exactly which cached viewports cover a changed cell, but the MVP implementation flushes all `map:view:*` keys via SCAN+DEL on any cell claim. With a 5s TTL this is acceptable. Phase 09 may implement per-key invalidation if cache churn becomes a bottleneck.
+
+- **`HttpExceptionFilter` now supports a custom `errorCode` field.** Throwing `new BadRequestException({ message: '...', errorCode: 'map/viewport-too-large' })` causes the filter to use the `errorCode` value as the slug in the `type` URI. The pattern `new XxxException({ message, errorCode })` is available to all future error sites. The default slug-by-status-code path is unchanged when `errorCode` is absent.
+
+- **Player registration uses `MapService.findNearestEmpty(400, 400)` as origin.** New players are placed near the center of the world grid. Up to 5 claim attempts are made; if all fail (world nearly full), HTTP 503 is returned. Each failed attempt rolls back the entire SERIALIZABLE transaction (player, city, resources, buildings all undone) and retries with the next nearest cell.
+
+- **`claimCell()` uses `RETURNING x` to detect success.** Rather than inspecting the pg driver's `rowCount` (whose TypeORM typing is imprecise), the UPDATE returns the row if successful. An empty result array means the cell was already taken.
+
+- **`MapController` path params use `ParseIntPipe` + manual range check.** For `GET /v1/map/cell/:x/:y`, coordinates come in as path strings and are parsed by `ParseIntPipe`. Range validation (`0–799`) is performed in the controller before the service call. The `CoordDto` class is for body/query DTOs only — not applicable to path params.
+
+- **`MapModule` imports `AuthModule` to obtain `JwtGuard` and the shared `REDIS_CLIENT`.** This follows the pattern established in Phase 2.3: importing `AuthModule` provides both JWT verification and the ioredis instance. `PlayersModule` now imports `MapModule` (which re-exports `MapService`) to support the registration cell-claim flow.

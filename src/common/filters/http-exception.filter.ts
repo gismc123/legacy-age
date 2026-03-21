@@ -41,25 +41,28 @@ export class HttpExceptionFilter implements ExceptionFilter {
 
     let status = HttpStatus.INTERNAL_SERVER_ERROR;
     let detail = 'An unexpected error occurred';
+    let customErrorCode: string | undefined;
 
     if (exception instanceof HttpException) {
       status = exception.getStatus();
       const exceptionResponse = exception.getResponse();
       if (typeof exceptionResponse === 'string') {
         detail = exceptionResponse;
-      } else if (
-        typeof exceptionResponse === 'object' &&
-        exceptionResponse !== null &&
-        'message' in exceptionResponse
-      ) {
-        const msg = (exceptionResponse as { message: unknown }).message;
-        detail = Array.isArray(msg) ? msg.join('; ') : String(msg);
+      } else if (typeof exceptionResponse === 'object' && exceptionResponse !== null) {
+        const r = exceptionResponse as Record<string, unknown>;
+        if ('message' in r) {
+          const msg = r['message'];
+          detail = Array.isArray(msg) ? (msg as string[]).join('; ') : String(msg);
+        }
+        if (typeof r['errorCode'] === 'string') {
+          customErrorCode = r['errorCode'];
+        }
       }
     } else if (exception instanceof Error) {
       this.logger.error(`Unhandled exception: ${exception.message}`, exception.stack);
     }
 
-    const slug = STATUS_TO_SLUG[status] ?? 'internal-error';
+    const slug = customErrorCode ?? STATUS_TO_SLUG[status] ?? 'internal-error';
     const title = STATUS_TO_TITLE[status] ?? 'Internal Server Error';
 
     if (status === HttpStatus.TOO_MANY_REQUESTS) {

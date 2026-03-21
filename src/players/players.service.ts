@@ -3,8 +3,14 @@ import { DataSource } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { calcProdPerTick, STARTER_RESOURCES } from '../buildings/resource-calculus';
 import { GlobalConfigService } from '../global-config/global-config.service';
+import { MapService } from '../map/map.service';
 
 const BCRYPT_COST = 12;
+const MAX_CLAIM_ATTEMPTS = 5;
+
+// Center of the world map — new players start near the middle
+const REGISTRATION_ORIGIN_X = 400;
+const REGISTRATION_ORIGIN_Y = 400;
 
 interface StarterBuilding {
   slug: string;
@@ -23,6 +29,7 @@ export class PlayersService {
   constructor(
     private readonly dataSource: DataSource,
     private readonly globalConfig: GlobalConfigService,
+    private readonly mapService: MapService,
   ) {}
 
   async register(username: string, email: string, password: string) {
@@ -37,116 +44,129 @@ export class PlayersService {
 
     const passwordHash = await bcrypt.hash(password, BCRYPT_COST);
 
-    return this.dataSource.transaction('SERIALIZABLE', async (em) => {
-      // Step 2: Insert player
-      const playerRows = await em.query<Array<{ id: string }>>(
-        `INSERT INTO players (username, email, password_hash)
-         VALUES ($1, $2, $3)
-         RETURNING id`,
-        [username, email, passwordHash],
+    // Retry loop: find an empty cell, then claim it atomically inside the transaction.
+    // If another concurrent registration claims the same cell first, retry up to 5 times.
+    for (let attempt = 0; attempt < MAX_CLAIM_ATTEMPTS; attempt++) {
+      const coord = await this.mapService.findNearestEmpty(
+        REGISTRATION_ORIGIN_X,
+        REGISTRATION_ORIGIN_Y,
       );
-      const playerId: string = playerRows[0].id;
 
-      // Step 3: Find a free coordinate.
-      // Phase 03 will replace this with a real map_cells query.
-      // For now: pick a random coord in the 800×800 grid, retry up to 10 times.
-      let coordX: number | null = null;
-      let coordY: number | null = null;
-
-      for (let attempt = 0; attempt < 10; attempt++) {
-        const cx = Math.floor(Math.random() * 800);
-        const cy = Math.floor(Math.random() * 800);
-        const taken = await em.query<Array<{ cnt: string }>>(
-          `SELECT COUNT(*) AS cnt FROM cities WHERE coord_x = $1 AND coord_y = $2`,
-          [cx, cy],
-        );
-        if (Number(taken[0].cnt) === 0) {
-          coordX = cx;
-          coordY = cy;
-          break;
-        }
-      }
-
-      if (coordX === null || coordY === null) {
+      if (!coord) {
         throw new ServiceUnavailableException('World is full');
       }
 
-      // Step 4: Insert city
-      const cityName = `${username}'s City`;
-      const cityRows = await em.query<Array<{ id: string }>>(
-        `INSERT INTO cities (player_id, name, coord_x, coord_y, is_capital)
-         VALUES ($1, $2, $3, $4, true)
-         RETURNING id`,
-        [playerId, cityName, coordX, coordY],
-      );
-      const cityId: string = cityRows[0].id;
+      let cellClaimed = false;
 
-      // Step 5: map_cells occupancy update — deferred to Phase 03.
+      try {
+        const result = await this.dataSource.transaction('SERIALIZABLE', async (em) => {
+          // Step 1: Insert player
+          const playerRows = await em.query<Array<{ id: string }>>(
+            `INSERT INTO players (username, email, password_hash)
+             VALUES ($1, $2, $3)
+             RETURNING id`,
+            [username, email, passwordHash],
+          );
+          const playerId: string = playerRows[0].id;
 
-      // Step 6: Insert resource ledger with starter resources
-      await em.query(
-        `INSERT INTO resource_ledgers (city_id, food, wood, stone, iron, gold)
-         VALUES ($1, $2, $3, $4, $5, $6)`,
-        [
-          cityId,
-          STARTER_RESOURCES.food,
-          STARTER_RESOURCES.wood,
-          STARTER_RESOURCES.stone,
-          STARTER_RESOURCES.iron,
-          STARTER_RESOURCES.gold,
-        ],
-      );
+          // Step 2: Insert city at the candidate coordinate
+          const cityName = `${username}'s City`;
+          const cityRows = await em.query<Array<{ id: string }>>(
+            `INSERT INTO cities (player_id, name, coord_x, coord_y, is_capital)
+             VALUES ($1, $2, $3, $4, true)
+             RETURNING id`,
+            [playerId, cityName, coord.x, coord.y],
+          );
+          const cityId: string = cityRows[0].id;
 
-      // Step 7: Insert starter buildings (4 buildings at level 1)
-      const buildingTypeRows = await em.query<
-        Array<{ id: number; slug: string; base_rate: number }>
-      >(`SELECT id, slug, base_rate FROM building_types WHERE slug = ANY($1)`, [
-        STARTER_BUILDINGS.map((b) => b.slug),
-      ]);
+          // Step 3: Claim the map cell atomically
+          const claimed = await this.mapService.claimCell(em, coord.x, coord.y, cityId);
+          if (!claimed) {
+            // Cell was taken by a concurrent registration — signal retry
+            cellClaimed = false;
+            throw new Error('CELL_TAKEN');
+          }
+          cellClaimed = true;
 
-      const typeMap = new Map(buildingTypeRows.map((bt) => [bt.slug, bt]));
-      const buildings: Array<{
-        id: string;
-        buildingTypeId: number;
-        level: number;
-        prodPerTick: string;
-      }> = [];
+          // Step 4: Insert resource ledger with starter resources
+          await em.query(
+            `INSERT INTO resource_ledgers (city_id, food, wood, stone, iron, gold)
+             VALUES ($1, $2, $3, $4, $5, $6)`,
+            [
+              cityId,
+              STARTER_RESOURCES.food,
+              STARTER_RESOURCES.wood,
+              STARTER_RESOURCES.stone,
+              STARTER_RESOURCES.iron,
+              STARTER_RESOURCES.gold,
+            ],
+          );
 
-      for (const starter of STARTER_BUILDINGS) {
-        const bt = typeMap.get(starter.slug);
-        if (!bt) continue;
+          // Step 5: Insert starter buildings (4 buildings at level 1)
+          const buildingTypeRows = await em.query<
+            Array<{ id: number; slug: string; base_rate: number }>
+          >(`SELECT id, slug, base_rate FROM building_types WHERE slug = ANY($1)`, [
+            STARTER_BUILDINGS.map((b) => b.slug),
+          ]);
 
-        const prodScaleFactor = this.globalConfig.get<number>('economy.prod_scale_factor');
-        const prodPerTick = calcProdPerTick(bt.base_rate, starter.level, prodScaleFactor);
+          const typeMap = new Map(buildingTypeRows.map((bt) => [bt.slug, bt]));
+          const buildings: Array<{
+            id: string;
+            buildingTypeId: number;
+            level: number;
+            prodPerTick: string;
+          }> = [];
 
-        const bRows = await em.query<Array<{ id: string }>>(
-          `INSERT INTO buildings (city_id, building_type_id, level, prod_per_tick)
-           VALUES ($1, $2, $3, $4)
-           RETURNING id`,
-          [cityId, bt.id, starter.level, prodPerTick],
-        );
+          for (const starter of STARTER_BUILDINGS) {
+            const bt = typeMap.get(starter.slug);
+            if (!bt) continue;
 
-        buildings.push({
-          id: bRows[0].id,
-          buildingTypeId: bt.id,
-          level: starter.level,
-          prodPerTick: String(prodPerTick),
+            const prodScaleFactor = this.globalConfig.get<number>('economy.prod_scale_factor');
+            const prodPerTick = calcProdPerTick(bt.base_rate, starter.level, prodScaleFactor);
+
+            const bRows = await em.query<Array<{ id: string }>>(
+              `INSERT INTO buildings (city_id, building_type_id, level, prod_per_tick)
+               VALUES ($1, $2, $3, $4)
+               RETURNING id`,
+              [cityId, bt.id, starter.level, prodPerTick],
+            );
+
+            buildings.push({
+              id: bRows[0].id,
+              buildingTypeId: bt.id,
+              level: starter.level,
+              prodPerTick: String(prodPerTick),
+            });
+          }
+
+          return {
+            player: { id: playerId, username, email },
+            city: { id: cityId, name: cityName, coordX: coord.x, coordY: coord.y, isCapital: true },
+            resources: {
+              food: String(STARTER_RESOURCES.food),
+              wood: String(STARTER_RESOURCES.wood),
+              stone: String(STARTER_RESOURCES.stone),
+              iron: String(STARTER_RESOURCES.iron),
+              gold: String(STARTER_RESOURCES.gold),
+            },
+            buildings,
+          };
         });
-      }
 
-      return {
-        player: { id: playerId, username, email },
-        city: { id: cityId, name: cityName, coordX, coordY, isCapital: true },
-        resources: {
-          food: String(STARTER_RESOURCES.food),
-          wood: String(STARTER_RESOURCES.wood),
-          stone: String(STARTER_RESOURCES.stone),
-          iron: String(STARTER_RESOURCES.iron),
-          gold: String(STARTER_RESOURCES.gold),
-        },
-        buildings,
-      };
-    });
+        // Invalidate viewport cache for the newly occupied cell
+        await this.mapService.invalidateViewportCache();
+
+        return result;
+      } catch (err) {
+        if (!cellClaimed && err instanceof Error && err.message === 'CELL_TAKEN') {
+          // Retry with the next nearest empty cell
+          continue;
+        }
+        throw err;
+      }
+    }
+
+    throw new ServiceUnavailableException('World is full');
   }
 
   async findById(playerId: string) {
