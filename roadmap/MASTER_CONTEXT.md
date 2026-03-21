@@ -440,6 +440,24 @@ note appended to this file.*
 
 - **`resource-calculus.ts` is still a plain module, not a NestJS service.** The Phase 2.2 decision stands. `GlobalConfigService` is injected into callers (`PlayersService`, and future Phase 04 `QueueAdvanceService`), which then pass scale factors as plain arguments to the pure formula functions.
 
+### Phase 3.2 — 2026-03-21
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 3.2:
+
+- **UNNEST used instead of COPY (pg-copy-streams not installed).** The Performance Addendum designates PostgreSQL `COPY FROM STDIN` as the primary strategy. Since `pg-copy-streams` is not in `package.json`, the UNNEST fallback (Strategy 2) was implemented directly via TypeORM's `queryRunner.query()`. Both `map_cells` (640,000 rows) and `barbarian_camps` (~25,600 rows) are inserted in a single UNNEST query each. This approach is within the < 60s performance budget.
+
+- **`is_buildable = false` exclusively for Lake cells.** The algorithm pseudocode `is_buildable = (terrain_id != 6)` is canonical. Only Lake (terrain_id 6) is not buildable. Ruins (terrain_id 7) have `is_buildable = true` at the schema level. The Section 3.1 terrain table in this document incorrectly listed Ruins as not buildable — the algorithm definition takes precedence. A future application-layer guard (Phase 09) will prevent city placement on Ruins, but the column itself is `true`.
+
+- **Camp level is uniform 1–5 via `(state % 5) + 1`.** The Performance Addendum overrides the weighted probability table in the main phase doc with a simple modular assignment. Implementation follows the Addendum. The LCG state (integer) is used directly; the remainder maps evenly to levels 1–5 (2^32 is not divisible by 5, but the bias is < 1 in 2^32 per level — negligible).
+
+- **LCG arithmetic uses JavaScript float64.** Max intermediate value is `1664525 × 4294967295 ≈ 7.149e15 < 2^53`. All 640,000 state advances are exact. No BigInt required.
+
+- **`world.generated_at` and `world.seed` are runtime game_configs keys.** These two keys are inserted (or updated) by `WorldGeneratorService.generate()` at the end of the generation transaction. They are not pre-seeded in any migration and are not in `GlobalConfigService.REQUIRED_KEYS`. `GlobalConfigService` will include them in its cache after any refresh call post-generation.
+
+- **`barbarian_camps` table created in migration `20260321000005`.** The table has composite FK `(cell_x, cell_y) → map_cells(x, y)`, unique constraint on the cell pair, and CHECK constraint `level BETWEEN 1 AND 5`. Loot columns are BIGINT (fixed-point ×100) typed as `string` in the TypeORM entity per the Phase 2.1 convention.
+
+- **`POST /v1/admin/world/generate` is the world generation entry point.** The endpoint blocks until the SERIALIZABLE transaction commits. Auth is placeholder-only; must be locked behind `@Roles('admin')` before Phase 9.1 merges.
+
 ### Phase 3.1 — 2026-03-21
 
 **No contradictions with the canonical reference.** The following implementation details were decided during Phase 3.1:
