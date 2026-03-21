@@ -18,7 +18,11 @@ The following must be finalized before this sub-phase begins:
 - [ ] `battle_rounds` table exists (schema from 5.2)
 - [ ] `marches` table exists with loot columns and `phase` column
 - [ ] `resource_ledgers` exists and supports atomic addition (Phase 2.1)
-- [ ] `armies` table exists for applying casualty deductions and survivor merges
+- [ ] `armies` table exists for applying casualty deductions and survivor merges,
+      including the `wounded` JSONB column added in Phase 4.4
+- [ ] `buildings` table exists with a `hospital` building type and `storage_cap`
+      column (Phase 4.4) — required for the Hospital Check in Section 3c
+- [ ] `game_configs` cache contains `combat.wounding_rate` (Phase 4.4; default: 0.30)
 - [ ] `barbarian_camps` exists for barbarian loot resolution (Phase 3.2)
 
 ---
@@ -193,18 +197,122 @@ raided twice in the same tick — impossible due to locking, but safety net exis
 No deduction needed — barbarian loot is a fixed reward that does not deplete.
 (Future: barbarian camps can be "cleared" and not re-attacked until they respawn.)
 
-### 3c. Applying Casualties to Defender Garrison
+### 3c. Casualty Deduction, Hospital Check, and Survivor Merging
+
+Casualties are not applied as a simple subtraction. Before deducting from the
+active garrison, the system performs a **Hospital Check** to determine whether the
+defender's city has a Hospital building capable of accepting wounded units.
+
+#### Step 1 — Aggregate total defender casualties from the BattleResult
 
 ```
-FOR each unit_slug IN unit_types:
-  killed = round_logs[all rounds].casualties_defender[unit_slug].sum()
+total_killed = {}
+FOR each round_log IN battle_result.round_logs:
+  FOR each unit_slug, count IN round_log.casualties.defender:
+    total_killed[unit_slug] += count
+```
+
+#### Step 2 — Hospital Check
+
+```
+hospital = SELECT level FROM buildings
+           WHERE city_id = defender_city.id AND building_type = 'hospital'
+```
+
+**If no Hospital building exists:**
+All casualties are permanent. Deduct the full `total_killed` count from the
+active garrison and skip the wounded pool entirely:
+
+```
+FOR each unit_slug, killed IN total_killed:
   UPDATE armies
   SET {unit_slug} = MAX(0, {unit_slug} - killed)
   WHERE city_id = defender_city.id
 ```
 
-Barbarian casualties are not tracked (barbarian_camps is static; the garrison
-does not change after combat in MVP).
+**If a Hospital building exists:**
+Partition casualties into **Wounded** and **Dead** using `classify_defender_casualties()`
+(defined in Phase 4.4), then apply the Hospital capacity check:
+
+```
+{ wounded, dead } = classify_defender_casualties(
+  battle_result,
+  wounding_rate = config('combat.wounding_rate')   // default: 0.30
+)
+```
+
+Where `classify_defender_casualties` applies the 0.5 Healing Calculus multiplier
+concept from Phase 4.4:
+
+```
+FOR each unit_slug, killed_count IN total_killed:
+  wounded_count = Math.floor(killed_count × wounding_rate)  // e.g. 0.30
+  dead_count    = killed_count - wounded_count
+```
+
+> **Healing Calculus link:** The `wounding_rate` config (default `0.30`) is the
+> casualty partitioning factor. The separately defined `hospital.healing_cost_factor`
+> (`0.50`) applies when the player later *pays* to heal wounded units via the
+> hospital queue (Phase 4.4). Both factors are read from the `game_configs` cache;
+> neither is hardcoded.
+
+#### Step 3 — Apply dead casualties to the active garrison
+
+```
+FOR each unit_slug, dead_count IN dead:
+  UPDATE armies
+  SET {unit_slug} = MAX(0, {unit_slug} - dead_count)
+  WHERE city_id = defender_city.id
+```
+
+#### Step 4 — Apply wounded to `armies.wounded` (with capacity check)
+
+Call `apply_wounded()` from Phase 4.4, which enforces the Hospital's `storage_cap`:
+
+```
+apply_wounded(city_id = defender_city.id, new_wounded = wounded)
+```
+
+`apply_wounded()` computes:
+```
+storage_cap     = hospital_base_cap × 2^(hospital.level - 1)
+current_total   = SUM(armies.wounded values)
+space_remaining = storage_cap - current_total
+```
+
+- Units that fit within `space_remaining` are written to `armies.wounded`.
+- Units that exceed capacity are **permanently lost** (logged as overflow).
+- The admitted wounded units are **not** subtracted from `armies.{unit_slug}` —
+  they have already been excluded from the active garrison by the `dead` partition
+  in Step 3. The wounded pool is additive to the existing `armies.wounded` JSONB.
+
+**Example — 20 Swordsmen killed, Hospital level 1 (cap=50), 40 already wounded:**
+
+```
+total_killed    = { swordsman: 20 }
+wounding_rate   = 0.30
+wounded         = { swordsman: 6 }   // floor(20 × 0.30)
+dead            = { swordsman: 14 }
+
+storage_cap     = 50
+current_total   = 40
+space_remaining = 10
+
+admitted        = { swordsman: 6 }   // 6 ≤ 10, all fit
+permanently_dead_overflow = {}       // none overflow
+
+// After apply_wounded:
+armies.swordsman -= 14  (dead)
+armies.wounded["swordsman"] += 6  (admitted to hospital pool)
+```
+
+If `space_remaining` were `0`, all 6 wounded Swordsmen would instead die permanently.
+
+#### Barbarian camps
+
+Barbarian casualties are not tracked — `barbarian_camps` is a static record in MVP.
+The garrison does not change after combat. No hospital check is performed for
+barbarian defenders.
 
 ### 3d. Storing Loot on the March
 
@@ -428,6 +536,18 @@ This sub-phase is complete when **all of the following are true:**
 9. Barbarian camp attack: attacking a ruins cell yields the fixed loot from
    `barbarian_camps` table (not 10% of a non-existent ledger)
 
+10. A unit test verifies that when a Hospital is present, casualties are correctly
+    partitioned between "Dead" and "Wounded" according to the Phase 4.4 spec:
+    - Given 20 Swordsmen killed, `combat.wounding_rate = 0.30`, and a Hospital
+      with sufficient capacity:
+      - `armies.wounded["swordsman"]` increases by `6` (floor(20 × 0.30))
+      - `armies.swordsman` is decremented by `14` (the dead portion only)
+    - Given the same battle but with `storage_cap` already full:
+      - All 6 wounded Swordsmen are permanently lost (not added to the pool)
+      - `armies.swordsman` is still decremented by `14`
+    - Given no Hospital building in the defender's city:
+      - All 20 Swordsmen are permanently dead; `armies.wounded` is unchanged
+
 ---
 
 ---
@@ -436,7 +556,7 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-5.3.md` documenting the actual completion date, any deviations from the plan, decisions made during implementation that are not captured in this document, and any surprises or lessons learned.
+- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-5.3.md` documenting the actual completion date, any deviations from the plan, decisions made during implementation that are not captured in this document, any surprises or lessons learned, and the results of all bash/shell verification commands run to confirm the Definition of Done (paste each command with its actual output and record whether it passed or failed).
 - [ ] **Update MASTER_CONTEXT.md:** Review `roadmap/MASTER_CONTEXT.md` for any architectural decisions made or changed during this sub-phase. Append a revision note at the bottom of the file if anything contradicts or extends the canonical reference.
 - [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all items in this Completion Tasks section.
 

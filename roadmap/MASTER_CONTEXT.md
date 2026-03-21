@@ -383,6 +383,24 @@ note appended to this file.*
 - **Migration runner:** `npx typeorm-ts-node-commonjs migration:run -d src/data-source.ts` with `DB_HOST=localhost DB_PORT=1021` overrides for local development. The `data-source.ts` file lives in `src/` and references TypeScript source paths — it is only for the CLI and is not imported by the NestJS runtime.
 - **Partial unique index for city capitals:** The constraint "one capital per player" is implemented as a partial unique index (`WHERE is_capital = true`) created with raw SQL in the migration. TypeORM entity decorators do not reliably emit partial indexes in all scenarios; raw SQL is authoritative for this constraint.
 
+### Phase 2.3 — 2026-03-21
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 2.3:
+
+- **`TickState` singleton decouples `GameClockService` and `TickProcessor`.** Both providers live in `GameClockModule`. `GameClockService` owns the BullMQ queue (registers the repeatable job); `TickProcessor` needs to update an in-memory tick cache after each commit. Injecting `GameClockService` into `TickProcessor` created a circular dependency that NestJS's DI resolver could not satisfy in the testing module. The fix is a plain `@Injectable() TickState` class (`current: number | null = null`) injected by both. This pattern — a shared mutable value object to break DI circles — is available for future phases that encounter the same problem.
+
+- **Two `getCurrentTick` variants with different semantics.** `GameClockService.getCachedTick()` is synchronous and reads from the in-memory `TickState`. `GameClockService.getCurrentTick()` is async and queries the database directly. The response envelope interceptor must use `getCachedTick()` (synchronous path). The health endpoint should use `getCurrentTick()` for DB-accurate values. Phase 03+ authors: do not use `getCurrentTick()` in any hot path (it issues a DB query every call).
+
+- **Player registration uses random coordinates in 0–799 range (Phase 03 placeholder).** The phase document specified hardcoded `(0,0)` as a temporary placement. This was changed to a randomised coord with a retry loop (up to 10 attempts) to avoid unique constraint failures when registering multiple test players before Phase 03 ships `map_cells`. Phase 03 will replace this block entirely with a proper `map_cells` cell-selection query.
+
+- **Refresh token rotation is enforced at the Redis layer, not the JWT layer.** Each `POST /v1/auth/refresh` call deletes the old refresh token from Redis before issuing a new pair. A refresh token can only be used once. Callers must persist the new refresh token returned from every `/refresh` call or they will be locked out on the next refresh cycle.
+
+- **`AuthModule` exports `JwtModule` and `REDIS_CLIENT`.** Any module that imports `AuthModule` automatically receives access to `JwtService` (for token verification in guards) and the shared `ioredis` client. Phase 06 and future modules that need Redis access should import `AuthModule` rather than create a second Redis connection.
+
+- **Per-token rate limiting (from the Phase 1.3 revision note) is still deferred.** The `JwtThrottlerGuard` mentioned in the Phase 1.3 revision note was not implemented in Phase 2.3. The default IP-based throttler remains active. This is flagged here so Phase 03/04 authors are aware and do not assume per-token limits are in place.
+
+- **`@nestjs/websockets` and `@nestjs/platform-socket.io` are pinned to `^10.x`.** A NestJS v11 release was present on npm but this project's core packages are on v10. All future NestJS package additions must be pinned to `^10.x` until a deliberate v11 upgrade is performed.
+
 ### Phase 2.2 — 2026-03-20
 
 **No contradictions with the canonical reference.** The following implementation details were decided during Phase 2.2:

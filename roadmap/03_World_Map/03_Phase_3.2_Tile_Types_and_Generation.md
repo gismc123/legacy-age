@@ -28,6 +28,17 @@ for terrain assignment, the **LCG world generation algorithm**, and the **barbar
 camp seeding**. At the end of this sub-phase, the world map is fully populated and
 every coordinate returns a deterministic terrain type.
 
+> **Performance Override:** The standard TypeORM `repository.save()` approach is
+> **explicitly prohibited** for the world generation seed script. At 640,000 cells,
+> any ORM-based per-row or batched-INSERT approach will fail to meet the < 60s
+> performance budget (estimated 45–90 minutes via save-per-row; 3–8 minutes via
+> batched INSERT). The seed script **must** implement the **Bulk Ingest Strategy**
+> defined in
+> [`03_Phase_3.2_World_Gen_Performance_Addendum.md`](03_Phase_3.2_World_Gen_Performance_Addendum.md):
+> either the PostgreSQL `COPY` streaming protocol (primary) or the `UNNEST` array
+> approach (fallback). The algorithm pseudocode in this file describes *what* must
+> be generated; the Addendum defines *how* it must be persisted.
+
 ---
 
 ## Terrain Type Catalog
@@ -166,43 +177,50 @@ produce these exact terrain_ids at these coordinates.)*
 
 ## World Generation Algorithm (Full Logic)
 
+> **Implementation Note:** The pseudocode below defines the *logical* generation
+> sequence — what rows to produce, in what order, and with what values. It does **not**
+> define the persistence mechanism. The actual INSERT strategy **must** follow the
+> **Bulk Ingest Strategy** from
+> [`03_Phase_3.2_World_Gen_Performance_Addendum.md`](03_Phase_3.2_World_Gen_Performance_Addendum.md)
+> (PostgreSQL `COPY` primary; `UNNEST` fallback). The batched `INSERT … VALUES`
+> approach shown here for illustration purposes **does not meet the < 60s budget**
+> and must not be used in production.
+
 ```
 FUNCTION generate_world(seed: integer):
 
   1. INSERT all terrain_types rows (7 rows, with ON CONFLICT DO NOTHING)
 
-  2. Initialize LCG with seed
+  2. Assert map_cells is empty (idempotency guard — see Addendum)
 
-  3. BATCH_SIZE = 5000 rows per INSERT transaction
+  3. Initialize LCG with seed
 
-  4. FOR y in 0..799:
+  4. BEGIN TRANSACTION ISOLATION LEVEL SERIALIZABLE
+
+  5. FOR y in 0..799:
        FOR x in 0..799:
          rng = lcg.next_float()
          terrain_id = probability_map(rng)
          is_buildable = (terrain_id != 6)  // lake is not buildable
-         accumulate row: (x, y, terrain_id, is_buildable, occupant_id=NULL)
+         emit row: (x, y, terrain_id, is_buildable, occupant_id=NULL)
+         // Rows are streamed via COPY (or accumulated for UNNEST) — see Addendum
 
-         IF accumulated rows == BATCH_SIZE:
-           BEGIN TRANSACTION
-           INSERT INTO map_cells (x, y, terrain_id, is_buildable, occupant_id)
-           VALUES (batch...) ON CONFLICT (x, y) DO NOTHING
-           COMMIT
-           reset batch
+  6. Assert COUNT(*) FROM map_cells == 640,000 (rollback on mismatch)
 
-  5. IF remaining rows > 0: flush final batch
+  7. INSERT barbarian_camps for all terrain_id=7 (Ruins) cells
 
-  6. LOG: "World generated: {total_cells} cells, {seconds}s"
+  8. UPSERT game_configs: world.generated_at, world.seed
+
+  9. COMMIT
+
+  10. LOG: "World generated: {total_cells} cells, {seconds}s"
 ```
 
-**Idempotency:** `ON CONFLICT (x, y) DO NOTHING` means the script can be re-run
-safely. Existing cells (with their `occupant_id` values) are not overwritten.
-This allows the seed script to resume after an interruption without corrupting
-live game data.
-
-**Batch size rationale:** 5,000 rows per INSERT balances memory usage (a row is
-~20 bytes; 5,000 rows = ~100 KB) against transaction overhead. A single 640,000-row
-INSERT would hold an exclusive table lock for the duration of the entire insert
-and would require all data to fit in memory simultaneously.
+**Idempotency:** If `map_cells` is already populated, the service returns
+`{ skipped: true }` immediately. The entire generation runs inside a single
+`SERIALIZABLE` transaction; a partial failure rolls back all 640,000 rows,
+leaving the table empty. See the Addendum for the full isolation model and
+concurrent-generation race-condition handling.
 
 ---
 
@@ -290,6 +308,12 @@ This sub-phase is complete when **all of the following are true:**
 10. A manually selected fertile cell (found via `SELECT x,y FROM map_cells WHERE terrain_id=5 LIMIT 1`)
     is verified to have `resource_bonus_type = 'food'` in the `terrain_types` row
 
+11. The seed script utilizes the **Bulk Ingest Strategy** defined in
+    `03_Phase_3.2_World_Gen_Performance_Addendum.md` (PostgreSQL `COPY` streaming or
+    `UNNEST` fallback) to ensure the < 60s performance budget is met; use of
+    TypeORM `repository.save()` or batched `INSERT … VALUES` is a blocking failure
+    of this criterion
+
 ---
 
 ---
@@ -298,7 +322,7 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-3.2.md` documenting the actual completion date, any deviations from the plan, decisions made during implementation that are not captured in this document, and any surprises or lessons learned.
+- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-3.2.md` documenting the actual completion date, any deviations from the plan, decisions made during implementation that are not captured in this document, any surprises or lessons learned, and the results of all bash/shell verification commands run to confirm the Definition of Done (paste each command with its actual output and record whether it passed or failed).
 - [ ] **Update MASTER_CONTEXT.md:** Review `roadmap/MASTER_CONTEXT.md` for any architectural decisions made or changed during this sub-phase. Append a revision note at the bottom of the file if anything contradicts or extends the canonical reference.
 - [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all items in this Completion Tasks section.
 

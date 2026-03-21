@@ -1,0 +1,122 @@
+import { Processor, WorkerHost } from '@nestjs/bullmq';
+import { Logger } from '@nestjs/common';
+import { Job } from 'bullmq';
+import { DataSource, EntityManager } from 'typeorm';
+import { TickGateway } from './tick.gateway';
+import { TickState } from './tick-state';
+import { QueueAdvanceService } from '../queues/queue-advance.service';
+import { MarchAdvanceService } from '../military/march-advance.service';
+
+export const TICK_QUEUE = 'tick-queue';
+
+@Processor(TICK_QUEUE)
+export class TickProcessor extends WorkerHost {
+  private readonly logger = new Logger(TickProcessor.name);
+
+  constructor(
+    private readonly dataSource: DataSource,
+    private readonly tickGateway: TickGateway,
+    private readonly tickState: TickState,
+    private readonly queueAdvance: QueueAdvanceService,
+    private readonly marchAdvance: MarchAdvanceService,
+  ) {
+    super();
+  }
+
+  async process(_job: Job): Promise<{ tick: number; skipped: boolean; duration_ms: number }> {
+    const start = Date.now();
+
+    let committedTick = 0;
+    let skipped = false;
+
+    await this.dataSource.transaction('SERIALIZABLE', async (em: EntityManager) => {
+      // Step 1: Lock the clock row — serializes all concurrent tick attempts
+      const rows = await em.query<Array<{ tick: string }>>(
+        `SELECT tick FROM game_clock WHERE id = 1 FOR UPDATE`,
+      );
+
+      if (!rows.length) {
+        this.logger.error('game_clock singleton row is missing — aborting tick');
+        return;
+      }
+
+      const currentTick = Number(rows[0].tick);
+      const nextTick = currentTick + 1;
+
+      // Step 2: Idempotency guard — if expectedTick was provided and already
+      // committed (e.g., duplicate job), abort harmlessly.
+      if (_job.data?.expectedTick !== undefined && currentTick >= Number(_job.data.expectedTick)) {
+        skipped = true;
+        return;
+      }
+
+      // Step 3: Increment the clock
+      await em.query(`UPDATE game_clock SET tick = $1, last_tick_at = now() WHERE id = 1`, [
+        nextTick,
+      ]);
+
+      // Step 4: Credit production — single SQL statement (performance-critical path).
+      // Aggregates prod_per_tick per city per resource_type, then credits ledgers.
+      const result = await em.query<Array<{ city_id: string }>>(`
+        UPDATE resource_ledgers rl
+        SET
+          food  = rl.food  + COALESCE(prod.food_gain,  0),
+          wood  = rl.wood  + COALESCE(prod.wood_gain,  0),
+          stone = rl.stone + COALESCE(prod.stone_gain, 0),
+          iron  = rl.iron  + COALESCE(prod.iron_gain,  0),
+          updated_at = now()
+        FROM (
+          SELECT
+            b.city_id,
+            SUM(b.prod_per_tick) FILTER (WHERE bt.resource_type = 'food')  AS food_gain,
+            SUM(b.prod_per_tick) FILTER (WHERE bt.resource_type = 'wood')  AS wood_gain,
+            SUM(b.prod_per_tick) FILTER (WHERE bt.resource_type = 'stone') AS stone_gain,
+            SUM(b.prod_per_tick) FILTER (WHERE bt.resource_type = 'iron')  AS iron_gain
+          FROM buildings b
+          JOIN building_types bt ON bt.id = b.building_type_id
+          GROUP BY b.city_id
+        ) prod
+        WHERE rl.city_id = prod.city_id
+        RETURNING rl.city_id
+      `);
+
+      const citiesCredited = result.length;
+
+      // Step 5: Advance build/research queues [Phase 04 — stub]
+      await this.queueAdvance.advanceQueues(em, nextTick);
+
+      // Step 6: Advance marches [Phase 05 — stub]
+      await this.marchAdvance.advanceMarches(em, nextTick);
+
+      // Step 7: Resolve arrived marches / combat [Phase 05 — stub]
+      const battleReports = await this.marchAdvance.resolveArrivedMarches(em, nextTick);
+
+      committedTick = nextTick;
+
+      const duration = Date.now() - start;
+      this.logger.log(
+        `Tick ${nextTick} committed — ${citiesCredited} cities credited — ${duration}ms`,
+      );
+
+      if (duration > 500) {
+        this.logger.warn(`Tick ${nextTick} took ${duration}ms (threshold: 500ms)`);
+      }
+
+      // Update in-memory cache immediately after commit
+      this.tickState.current = nextTick;
+
+      // Post-commit fan-out (setImmediate ensures it runs after the transaction
+      // callback returns, i.e., after COMMIT)
+      setImmediate(() => {
+        this.tickGateway.emitTick(nextTick);
+
+        for (const report of battleReports) {
+          this.tickGateway.emitBattleReport(report.attackerId, report);
+          this.tickGateway.emitBattleReport(report.defenderId, report);
+        }
+      });
+    });
+
+    return { tick: committedTick, skipped, duration_ms: Date.now() - start };
+  }
+}

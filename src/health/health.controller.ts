@@ -15,12 +15,12 @@ export class HealthController {
   constructor(private readonly gameClockService: GameClockService) {}
 
   @Get()
-  check() {
+  async check() {
     return {
       status: 'ok',
       version,
       uptime_seconds: process.uptime(),
-      tick: this.gameClockService.getCurrentTick(),
+      tick: await this.gameClockService.getCurrentTick(),
     };
   }
 }

@@ -465,7 +465,7 @@ This sub-phase (and therefore Phase 08 and the entire project) is complete when
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-8.3.md` documenting the actual completion date, any deviations from the plan, decisions made during implementation that are not captured in this document, and any surprises or lessons learned.
+- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-8.3.md` documenting the actual completion date, any deviations from the plan, decisions made during implementation that are not captured in this document, any surprises or lessons learned, and the results of all bash/shell verification commands run to confirm the Definition of Done (paste each command with its actual output and record whether it passed or failed).
 - [ ] **Update MASTER_CONTEXT.md:** Review `roadmap/MASTER_CONTEXT.md` for any architectural decisions made or changed during this sub-phase. Append a revision note at the bottom of the file if anything contradicts or extends the canonical reference.
 - [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all items in this Completion Tasks section.
 

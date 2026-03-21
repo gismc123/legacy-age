@@ -36,7 +36,7 @@ export class ResponseEnvelopeInterceptor<T> implements NestInterceptor<T, Envelo
         ok: true,
         data,
         meta: {
-          tick: this.gameClockService.getCurrentTick(),
+          tick: this.gameClockService.getCachedTick(),
           ts: new Date().toISOString(),
         },
       })),

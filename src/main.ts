@@ -1,6 +1,7 @@
 import { NestFactory, Reflector } from '@nestjs/core';
 import { ValidationPipe } from '@nestjs/common';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
+import { IoAdapter } from '@nestjs/platform-socket.io';
 import { AppModule } from './app.module';
 import { ResponseEnvelopeInterceptor } from './common/interceptors/response-envelope.interceptor';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
@@ -11,6 +12,9 @@ const { version } = require('../package.json') as { version: string };
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);
+
+  // ── WebSocket adapter ──────────────────────────────────────────────────
+  app.useWebSocketAdapter(new IoAdapter(app));
 
   // ── Global pipes ──────────────────────────────────────────────────────
   app.useGlobalPipes(
