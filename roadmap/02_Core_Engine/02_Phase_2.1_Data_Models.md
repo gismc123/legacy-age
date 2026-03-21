@@ -145,24 +145,37 @@ Never modified at runtime — only populated once by the seed script.
 | Column | Type | Constraints | Notes |
 |---|---|---|---|
 | `id` | `SMALLSERIAL` | PK | |
-| `slug` | `VARCHAR(32)` | NOT NULL, UNIQUE | `farm`, `sawmill`, `quarry`, `mine` |
+| `slug` | `VARCHAR(32)` | NOT NULL, UNIQUE | `farm`, `sawmill`, `quarry`, `mine`, `hospital` |
 | `label` | `VARCHAR(64)` | NOT NULL | Display name |
-| `resource_type` | `VARCHAR(16)` | NOT NULL | `food`, `wood`, `stone`, `iron` |
-| `base_rate` | `INT` | NOT NULL | Fixed-point ×100; see 2.2 for values |
+| `resource_type` | `VARCHAR(16)` | NULLABLE | `food`, `wood`, `stone`, `iron`; NULL for non-production buildings (e.g. hospital) |
+| `base_rate` | `INT` | NULLABLE | Fixed-point ×100; see 2.2 for values; NULL for non-production buildings |
 | `base_time` | `INT` | NOT NULL | Base build time in ticks (= seconds) |
+| `base_cost_wood` | `INT` | NOT NULL, DEFAULT 0 | Fixed-point ×100 construction cost in Wood |
+| `base_cost_stone` | `INT` | NOT NULL, DEFAULT 0 | Fixed-point ×100 construction cost in Stone |
+| `special_attrs` | `JSONB` | NULLABLE | Building-specific attribute defaults (e.g. `{"storage_cap": 100}`); NULL for standard production buildings |
 | `max_level` | `SMALLINT` | NOT NULL, DEFAULT 20 | |
+
+> **Schema extension note:** `resource_type` and `base_rate` are relaxed to NULLABLE to
+> accommodate utility buildings (like the hospital) that do not produce a resource.
+> `base_cost_wood` and `base_cost_stone` are new columns that record the construction
+> cost base values for each building type (fixed-point ×100). `special_attrs` (JSONB) stores
+> building-class-specific configuration defaults, avoiding future schema migrations for
+> every new building attribute.
 
 **Seed data (values to be inserted once):**
 
-| slug | label | resource_type | base_rate | base_time | max_level |
-|---|---|---|---|---|---|
-| `farm` | Farm | food | 1000 | 30 | 20 |
-| `sawmill` | Sawmill | wood | 800 | 30 | 20 |
-| `quarry` | Quarry | stone | 600 | 30 | 20 |
-| `mine` | Mine | iron | 400 | 30 | 20 |
+| slug | label | resource_type | base_rate | base_time | base_cost_wood | base_cost_stone | special_attrs | max_level |
+|---|---|---|---|---|---|---|---|---|
+| `farm` | Farm | food | 1000 | 30 | 0 | 0 | NULL | 20 |
+| `sawmill` | Sawmill | wood | 800 | 30 | 0 | 0 | NULL | 20 |
+| `quarry` | Quarry | stone | 600 | 30 | 0 | 0 | NULL | 20 |
+| `mine` | Mine | iron | 400 | 30 | 0 | 0 | NULL | 20 |
+| `hospital` | Hospital | NULL | NULL | 60 | 50000 | 50000 | `{"storage_cap": 100}` | 20 |
 
 *(base_rate = 1000 means 10.00 units/tick at level 1; base_time = 30 ticks = 30 seconds
-for level 1 upgrade)*
+for level 1 upgrade. Hospital base_cost_wood/stone = 50000 represents 500.00 units
+in fixed-point ×100. The hospital's `storage_cap` initial value of 100 units is the
+maximum wounded units the level-1 hospital can hold simultaneously.)*
 
 ---
 

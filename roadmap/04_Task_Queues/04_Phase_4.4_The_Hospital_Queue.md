@@ -479,9 +479,21 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-4.4.md` documenting the actual completion date, any deviations from the plan, decisions made during implementation, any surprises or lessons learned, and the results of all bash/shell verification commands run to confirm the Definition of Done (paste each command with its actual output and record whether it passed or failed).
-- [ ] **Update MASTER_CONTEXT.md:** Review `roadmap/MASTER_CONTEXT.md` for any architectural decisions made or changed during this sub-phase. Append a revision note at the bottom of the file if anything contradicts or extends the canonical reference.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all items in this Completion Tasks section.
+- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-4.4.md` documenting completion date, deviations, and verification command outputs.
+- [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
+- [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
+- [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
+- [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
+- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
+- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+
+---
+
+### Handover Summary Template (for next AI session)
+> **Current State:** [Briefly describe what was just built]
+> **Blockers Resolved:** [List any major bugs or architectural hurdles cleared]
+> **New Context Keys:** [List new .env variables or Master Context entries to note]
+> **Next Immediate Step:** [The very first action item for the next phase]
 
 ---
 

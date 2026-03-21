@@ -24,6 +24,7 @@ no privileged position.
 | API Framework | NestJS (TypeScript) | Strong module system maps cleanly to game domains; decorators enable auto-generated Swagger docs; enforces structure at scale |
 | Primary Database | PostgreSQL | ACID transactions are non-negotiable for economic integrity; relational model fits the highly-connected entity graph (cities → buildings → queues → players); integer bounding-box queries are sufficient for the map without a GIS extension |
 | Cache / Queue Backend | Redis | Sub-millisecond pub/sub for WebSocket fan-out; BullMQ job persistence survives server restarts; token revocation list storage |
+| Global Config Service | Redis-backed Bootstrap Cache | At startup, `GlobalConfigService.onModuleInit()` loads all rows from `game_configs` into a private in-memory `Map<string, unknown>` and mirrors the full payload to Redis under `config:bootstrap` (no TTL). All formula reads during runtime come from this in-memory map — never from the database. The Redis copy is a read-only fallback for future replica services or serverless workers that lack a direct DB connection. |
 | Container Runtime | Docker Compose | Dev/prod parity; single-command startup; no external dependencies required to run the full stack |
 | Auth | JWT (RS256, asymmetric) | Stateless tokens are script-friendly — a shell script can store a token in a variable and use it for hours; asymmetric keys allow future read-only replica services to verify tokens without access to the signing key |
 | API Specification | OpenAPI 3 / Swagger | Machine-readable spec enables client generation in any language; essential for the headless-first mandate |
@@ -287,6 +288,28 @@ Every resolved battle produces a structured report containing:
 Battle reports are stored permanently. They are the primary accountability
 mechanism — players can audit exactly why they won or lost.
 
+### 6.6 Unit Recovery (The Hospital)
+
+Units are **not always permanently deleted upon death**. If the defending city contains
+a `hospital` building, a portion of that city's casualties enter a **wounded pool** rather
+than being destroyed outright. The fraction that survive as wounded (vs. die permanently)
+is determined by the hospital's current level — higher levels save more units.
+
+Key rules:
+- A city **without** a hospital loses all casualties permanently.
+- Wounded units do **not** automatically heal. A player must explicitly enqueue a heal
+  order via the hospital queue (Phase 4.4), paying a resource cost and waiting a duration.
+- Both heal cost and heal duration are **linear by unit count** and are derived from the
+  unit's base training values scaled by the `hospital.healing_cost_factor` and
+  `hospital.healing_time_factor` config constants.
+- Wounded units in the pool count against the hospital's `storage_cap`. Units that
+  exceed capacity are lost permanently (overflow is discarded, not queued).
+- Attacker casualties follow the same wounded/dead split based on the **origin city's**
+  hospital, applied when the march returns home.
+
+This mechanic is fully defined in Phase 4.4 (hospital queue) and Phase 5.3 (result
+processing / casualty partitioning).
+
 ---
 
 ## 7. The Headless-First Mandate
@@ -346,7 +369,7 @@ Phases 07 and 08 can begin in parallel once Phase 06 is stable.
 
 ## 9. Global Constraints
 
-- **No floating-point in the database.** Fixed-point integers only.
+- **No floating-point in the database.** Fixed-point integers only. The ×100 fixed-point rule applies universally — including all recovery costs stored in `hospital_queue` (heal cost per resource, snapshotted at enqueue time) and any future cost columns added to support non-production buildings.
 - **No privileged API routes.** The web UI must use the same endpoints as scripts.
 - **All game state must survive a full server restart.** Nothing critical lives
   only in memory or in-flight queues without database backing.
