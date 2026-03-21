@@ -302,7 +302,7 @@ When all Definition of Done items are checked, perform the following before mark
 - [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-3.2-addendum.md` documenting completion date, deviations, and verification command outputs.
 - [x] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
 - [x] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
-- [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
+- [x] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
 - [x] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
 - [x] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
 - [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
