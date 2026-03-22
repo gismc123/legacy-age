@@ -102,7 +102,10 @@ export class PlayersService {
             ],
           );
 
-          // Step 5: Insert starter buildings (4 buildings at level 1)
+          // Step 5: Insert armies row (all unit counts = 0)
+          await em.query(`INSERT INTO armies (city_id) VALUES ($1)`, [cityId]);
+
+          // Step 6: Insert starter buildings (4 buildings at level 1)
           const buildingTypeRows = await em.query<
             Array<{ id: number; slug: string; base_rate: number }>
           >(`SELECT id, slug, base_rate FROM building_types WHERE slug = ANY($1)`, [
@@ -174,5 +177,26 @@ export class PlayersService {
       Array<{ id: string; username: string; email: string; created_at: string }>
     >(`SELECT id, username, email, created_at FROM players WHERE id = $1`, [playerId]);
     return rows[0] ?? null;
+  }
+
+  async getMyResearch(playerId: string) {
+    const rows = await this.dataSource.query<
+      Array<{ slug: string; label: string; level: number; max_level: number }>
+    >(
+      `SELECT rt.slug, rt.label, COALESCE(rl.level, 0) AS level, rt.max_level
+       FROM research_types rt
+       LEFT JOIN research_levels rl ON rl.research_type_id = rt.id AND rl.player_id = $1
+       ORDER BY rt.id`,
+      [playerId],
+    );
+
+    return {
+      research: rows.map((r) => ({
+        slug: r.slug,
+        label: r.label,
+        level: r.level,
+        maxLevel: r.max_level,
+      })),
+    };
   }
 }

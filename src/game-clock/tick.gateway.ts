@@ -8,8 +8,19 @@ export interface TickEvent {
 
 export interface BuildCompleteEvent {
   cityId: string;
-  buildingTypeId: number;
+  buildingType: string;
   newLevel: number;
+}
+
+export interface ResearchCompleteEvent {
+  researchType: string;
+  newLevel: number;
+}
+
+export interface HospitalCompleteEvent {
+  cityId: string;
+  unitSlug: string;
+  count: number;
 }
 
 export interface BattleReportEvent {
@@ -29,6 +40,14 @@ export class TickGateway {
 
   emitBuildComplete(playerRoom: string, event: BuildCompleteEvent): void {
     this.server?.to(playerRoom).emit('build.complete', event);
+  }
+
+  emitResearchComplete(playerRoom: string, event: ResearchCompleteEvent): void {
+    this.server?.to(playerRoom).emit('research.complete', event);
+  }
+
+  emitHospitalComplete(playerRoom: string, event: HospitalCompleteEvent): void {
+    this.server?.to(playerRoom).emit('hospital.complete', event);
   }
 
   emitBattleReport(playerRoom: string, event: BattleReportEvent): void {

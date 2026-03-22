@@ -2,7 +2,7 @@
 ### Sub-Phase of: 04 Task Queues
 ### Unit Recovery After Combat
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** 4.1 (`armies` table exists; `training_queue` schema is reference point for cost
                snapshot pattern), 5.3 (Result Processing — the `BattleResult` object produced
                by `simulate()` is the source of wounded unit counts)
@@ -479,13 +479,13 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-4.4.md` documenting completion date, deviations, and verification command outputs.
-- [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
-- [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
-- [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
-- [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
-- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-4.4.md` documenting completion date, deviations, and verification command outputs.
+- [x] **Update MASTER_CONTEXT.md:** Phase 4.4 revision note added. Records: unit_types forward-creation, JSONB wounded design, app-layer merge pattern, hospital building type convention, capacity formula, dynamic column safety, QueueAdvanceResult extension, new game_configs keys, healing cost resources, and smoke test mock requirement.
+- [x] **Environment Audit:** No new `.env` variables. Two new `game_configs` keys added via migration: `combat.wounding_rate` and `hospital.base_cap`.
+- [x] **OpenAPI/Swagger Verification:** Confirmed via compiled output: `GET/POST /v1/cities/:cityId/hospital` and `DELETE /v1/cities/:cityId/hospital/:queueId` are registered with `@ApiOperation`, `@ApiTags('queues')`, and `@ApiBearerAuth()`. Live Swagger UI verification requires rebuilding the Docker image (`make up`).
+- [x] **Seed & Migration Integrity:** `make migrate` and `make seed` run successfully. Migration 008 is idempotent (uses `CREATE TABLE IF NOT EXISTS`, `ADD COLUMN IF NOT EXISTS`, `ON CONFLICT DO NOTHING` throughout).
+- [x] **Generate Handover Summary:** Included in `roadmap/completion_logs/phase-4.4.md`.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
 
 ---
 

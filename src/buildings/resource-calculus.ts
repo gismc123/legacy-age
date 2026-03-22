@@ -92,6 +92,75 @@ export function applyTerrainBonus(prodPerTick: number, bonusPct: number): number
 }
 
 /**
+ * Formula: calcRefund — partial refund on queue cancellation.
+ *
+ *   refund = floor((ticks_remaining / ticks_total) × costSnapshot × 0.50)
+ *
+ * The 50% penalty is a deliberate game mechanic. floor() always favors the
+ * game over the player. costSnapshot is fixed-point ×100 (as stored in the
+ * build_queue cost columns); the return value is also fixed-point ×100.
+ *
+ * @param ticksRemaining  current countdown at cancel time
+ * @param ticksTotal      original duration from enqueue time (never changes)
+ * @param costSnapshot    fixed-point ×100 cost column value from build_queue
+ * @returns               fixed-point ×100 refund amount
+ */
+export function calcRefund(
+  ticksRemaining: number,
+  ticksTotal: number,
+  costSnapshot: number,
+): number {
+  return Math.floor((ticksRemaining / ticksTotal) * costSnapshot * 0.5);
+}
+
+/**
+ * Formula: calcTrainingDuration — training queue time for a batch of units.
+ *
+ *   duration = baseTrainTime × count   [ticks]
+ *
+ * Linear by count. Each unit type has a fixed baseTrainTime (from unit_types
+ * seed data, Phase 5.1).
+ *
+ * @param baseTrainTime  base training ticks per unit (e.g. 20 for Archer)
+ * @param count          number of units in the training order
+ * @returns              total ticks to train the batch
+ */
+export function calcTrainingDuration(baseTrainTime: number, count: number): number {
+  return baseTrainTime * count;
+}
+
+/**
+ * Formula: calcTrainingCost — resource cost for a batch of units.
+ *
+ *   cost = perUnitCost × count
+ *
+ * Linear by count. Call once per resource type.
+ *
+ * @param perUnitCost  per-unit cost for a single resource (whole units)
+ * @param count        number of units in the training order
+ * @returns            total cost in whole resource units (not fixed-point)
+ */
+export function calcTrainingCost(perUnitCost: number, count: number): number {
+  return perUnitCost * count;
+}
+
+/**
+ * Formula: calcProgressPct — percentage completion of a queue item.
+ *
+ *   progress_pct = ((ticks_total - ticks_remaining) / ticks_total) × 100
+ *
+ * Rounded to 2 decimal places. Used in API responses only — the tick counter
+ * is authoritative; this value is cosmetic.
+ *
+ * @param ticksTotal      original duration from enqueue time
+ * @param ticksRemaining  current countdown
+ * @returns               progress percentage, 0.00–100.00
+ */
+export function calcProgressPct(ticksTotal: number, ticksRemaining: number): number {
+  return Math.round(((ticksTotal - ticksRemaining) / ticksTotal) * 10000) / 100;
+}
+
+/**
  * Starter resource package credited to resource_ledgers when a new city is created.
  * Values are fixed-point ×100.
  */

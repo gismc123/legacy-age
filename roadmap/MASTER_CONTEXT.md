@@ -483,6 +483,52 @@ note appended to this file.*
 - **`Number()` not `BigInt()` for formula inputs.** Despite the Phase 2.1 note recommending `BigInt(value)` for BIGINT parsing, the resource calculus formulas operate on ordinary JavaScript numbers. The maximum fixed-point value in scope (Farm P(20) = 2,216,838; D(20) = 15,728,640) is well within `Number.MAX_SAFE_INTEGER`. Callers must use `Number(entity.prodPerTick)` before passing values to these functions. The `BigInt` path is reserved for future arithmetic that accumulates values over millions of ticks.
 - **Phase document lookup tables contain arithmetic errors.** The pre-computed example values in `02_Phase_2.2_Resource_Calculus.md` are incorrect for L=15, L=20 (all types), Sawmill L=10, and Farm C(L=10). The canonical values are in `roadmap/02_Core_Engine/fixtures/phase-2.2-lookup-tables.md`. The formula definitions themselves are correct and have been faithfully implemented.
 
+### Phase 4.1 — 2026-03-21
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 4.1:
+
+- **`training_queue` is deferred to Phase 5.1.** The `training_queue` table requires a FK on `unit_types`, which does not exist until Phase 5.1 creates it. The migration `20260321000006` creates all other queue tables but intentionally omits `training_queue`. Phase 5.1 authors must create `training_queue` immediately after `unit_types` in their migration.
+
+- **`armies` row is inserted inside the `PlayersService.register()` SERIALIZABLE transaction.** The insert (`INSERT INTO armies (city_id) VALUES ($1)`) follows the resource ledger insert as Step 5 in the registration flow. All unit columns default to 0 at the database level — no explicit column list required at insert time. Any future code path that creates a city outside of `PlayersService.register()` must also insert an `armies` row.
+
+- **Partial unique indexes enforce queue singleton rules at the database layer.** `idx_build_queue_active_slot` on `build_queue (city_id) WHERE status = 'in_progress'` and `idx_research_queue_active_slot` on `research_queue (player_id) WHERE status = 'in_progress'` mean the application does not need to pre-check for active slots before inserting — the DB constraint is authoritative. Phase 4.3 (Queue API) must catch the unique index violation (PostgreSQL error code `23505`) and translate it to HTTP 400 "Slot occupied".
+
+- **Cost columns are BIGINT (fixed-point ×100) typed as `string` in TypeORM entities.** This follows the Phase 2.1 convention established for all BIGINT columns. Phase 4.2 (cost calculus) and Phase 4.3 (API response formatting) must parse these strings before arithmetic.
+
+- **`research_levels` uses absence-means-zero.** No row for a given `(player_id, research_type_id)` pair means level 0. The `CHECK level > 0` constraint prevents inserting a zero-value row. Phase 4.3 must handle the missing-row case by treating it as level 0 when reading a player's current research level.
+
+### Phase 4.2 — 2026-03-21
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 4.2:
+
+- **Research and build formulas share the same pure functions.** `calcBuildDuration` and `calcBuildCost` are used for research with `base_research_time = 60` and research-specific base costs. No separate `calcResearchDuration`/`calcResearchCost` functions were added — the existing parametric functions are sufficient and reduce surface area.
+
+- **`calcRefund` takes and returns fixed-point ×100 values.** Both `costSnapshot` input and the return value are fixed-point ×100 integers, consistent with the Phase 2.1 convention for all cost columns. Phase 4.3 must NOT divide by 100 before passing the cost column value to `calcRefund`.
+
+- **`calcProgressPct` returns a 2dp float, not a fixed-point integer.** This is a display-only value used in API responses. It must never be stored in the database. Phase 4.3 API response DTOs should declare `progress_pct` as `number` (float).
+
+- **`calcTrainingDuration` and `calcTrainingCost` are linear helpers.** They exist for clarity and test coverage but have no hidden behavior — they are single-expression wrappers around multiplication. Phase 5.1 (training queue) should import and call them rather than inline the arithmetic.
+
+- **No new `.env` variables or `game_configs` keys.** All formula constants (base times, base costs, scale factors) come from existing game_configs keys (`economy.duration_scale_factor`, `economy.cost_scale_factor`) or from unit/building seed data.
+
+### Phase 4.3 — 2026-03-21
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 4.3:
+
+- **Base build and research costs are stored as columns in `building_types` and `research_types`.** Migration `20260321000007` adds `base_cost_food/wood/stone/iron/gold` (INT, human-readable whole units) to both tables, plus `base_time INT DEFAULT 60` to `research_types`. Phase 4.3 `QueueService` reads these columns directly rather than hardcoding the cost matrix.
+
+- **`QueueAdvanceService` depends on `GlobalConfigService` for `economy.prod_scale_factor`.** At build completion, `advanceQueues()` recalculates `prod_per_tick` using `calcProdPerTick` + `applyTerrainBonus` (with a LEFT JOIN to `map_cells` and `terrain_types` to obtain the terrain bonus for the city). This is the canonical path for level-up `prod_per_tick` recalculation. Any future code that upgrades a building must follow the same pattern.
+
+- **`QueueAdvanceService.advanceQueues()` now returns `QueueAdvanceResult`.** The return type `{ buildComplete: BuildCompleteEvent[]; researchComplete: ResearchCompleteEvent[] }` carries staged WebSocket events out of the tick transaction. `TickProcessor` emits these in `setImmediate` after the transaction commits — the same pattern already used for battle reports.
+
+- **`BuildCompleteEvent` payload uses `buildingType: string` (slug), not `buildingTypeId: number`.** The slug is more useful to WebSocket clients. Any existing client code checking for `buildingTypeId` must be updated.
+
+- **Research cost deduction happens from the specified city's ledger.** `POST /v1/cities/:cityId/research` verifies player owns the city and deducts research costs from that city's `resource_ledgers` row, even though the `research_queue` row is player-scoped (no `city_id` column). This is the intended design: the player chooses which city pays for research.
+
+- **`GET /v1/players/me/research` always returns all 4 research types.** Implemented via LEFT JOIN — types with no `research_levels` row appear with `level: 0`. The response is wrapped in `{ research: [...] }` for envelope consistency.
+
+- **No new `.env` variables.** Migration 007 is additive only; no application configuration changes required.
+
 ### Phase 3.3 — 2026-03-21
 
 **No contradictions with the canonical reference.** The following implementation details were decided during Phase 3.3:
@@ -500,3 +546,27 @@ note appended to this file.*
 - **`MapController` path params use `ParseIntPipe` + manual range check.** For `GET /v1/map/cell/:x/:y`, coordinates come in as path strings and are parsed by `ParseIntPipe`. Range validation (`0–799`) is performed in the controller before the service call. The `CoordDto` class is for body/query DTOs only — not applicable to path params.
 
 - **`MapModule` imports `AuthModule` to obtain `JwtGuard` and the shared `REDIS_CLIENT`.** This follows the pattern established in Phase 2.3: importing `AuthModule` provides both JWT verification and the ioredis instance. `PlayersModule` now imports `MapModule` (which re-exports `MapService`) to support the registration cell-claim flow.
+
+### Phase 4.4 — 2026-03-21
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 4.4:
+
+- **`unit_types` table is created in Phase 4.4, not 5.1.** The healing calculus in `HospitalService` requires `base_train_time`, `cost_food`, `cost_wood`, and `cost_iron` from `unit_types`. To avoid hardcoding healing values and to keep the schema consistent, the full `unit_types` table (complete Phase 5.1 schema with all 7 unit stats) is created in migration `20260321000008`. Phase 5.1 must use `CREATE TABLE IF NOT EXISTS` and skip re-creation. Phase 5.1 only needs to resolve the `training_queue.unit_type_id` FK (the table already exists and is seeded).
+
+- **`armies.wounded` is JSONB, not 7 separate integer columns.** Wounded units are transient — most rows will have `{}` most of the time. JSONB with `DEFAULT '{}'` adds zero storage overhead for unaffected cities. The application layer enforces that every key is a valid unit slug (one of the 7 canonical slugs). No DB-level constraint enforces this; it is an invariant of `apply_battle_results()` (Phase 5.3).
+
+- **Wounded pool merges are computed in TypeScript, not SQL.** PostgreSQL's `||` JSONB operator replaces keys rather than summing them. All additions and subtractions to `armies.wounded` are computed in application code before the `UPDATE armies SET wounded = $1::jsonb` call. Any future code modifying the wounded pool must follow this pattern.
+
+- **Hospital building type uses `resource_type = 'none'`.** The `building_types` schema requires a non-null `resource_type`. The hospital produces no passive resources, so `'none'` is used. The tick's production query uses `FILTER (WHERE bt.resource_type = 'food')` etc., so `'none'` rows are naturally excluded. `base_rate = 0` prevents any accidental production.
+
+- **Hospital capacity formula: `storage_cap(L) = hospital.base_cap × 2^(L-1)`.** The base cap (`hospital.base_cap = 50`) is a `game_configs` key, not a hardcoded constant. Level 1 holds 50 units; each level doubles. The cap is computed at read time — no denormalized column.
+
+- **Dynamic column name in `QueueAdvanceService` is safe.** `UPDATE armies SET ${item.unit_slug} = ...` uses a dynamic column name from `hospital_queue.unit_slug`. This is safe because `unit_slug` values are constrained to the 7 slugs seeded into `unit_types` at migration time. No user input reaches this interpolation path.
+
+- **`QueueAdvanceResult` gains `hospitalComplete: HospitalCompleteEvent[]`.** The return type from `advanceQueues()` is extended with the hospital completion list, following the same pattern as `buildComplete` and `researchComplete`. `TickProcessor` fans out `hospital.complete` WebSocket events to `player:{playerId}` rooms in `setImmediate` after each tick commit.
+
+- **Two new `game_configs` keys.** `combat.wounding_rate = 0.30` (fraction of casualties classified as wounded) and `hospital.base_cap = 50` (level-1 hospital capacity). The keys `hospital.healing_cost_factor` and `hospital.healing_time_factor` were pre-seeded in migration 003 and require no changes. No new `.env` variables.
+
+- **Healing cost: food/wood/iron only; stone and gold always 0.** Unit training costs (per Phase 5.1 stat table) only involve food, wood, and iron. `hospital_queue` retains `cost_stone` and `cost_gold` columns for schema symmetry with other queue tables, but they are always stored as 0. Callers should not rely on stone/gold hospital costs being meaningful.
+
+- **`app.module.spec.ts` InfrastructureMockModule must include `GlobalConfigService`.** Phase 4.4 wires `QueueService` and `HospitalService` into `QueuesModule`, which `GameClockModule` imports. Both services depend on `GlobalConfigService`. The smoke test's `InfrastructureMockModule` now provides a mock `GlobalConfigService` (`get: jest.fn().mockReturnValue(1)`). Future modules added to `QueuesModule` that introduce new global service dependencies must also be mocked here.

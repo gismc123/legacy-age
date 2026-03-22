@@ -3,6 +3,10 @@ import {
   calcBuildCost,
   calcBuildDuration,
   calcProdPerTick,
+  calcProgressPct,
+  calcRefund,
+  calcTrainingCost,
+  calcTrainingDuration,
   STARTER_RESOURCES,
 } from './resource-calculus';
 
@@ -124,6 +128,10 @@ describe('calcBuildDuration — Formula D(L) = baseTime × scaleFactor^(L-1)', (
   it('first upgrade (1→2) costs D(2) = 60 ticks (base_time × 2)', () => {
     expect(calcBuildDuration(30, 2, DUR_SCALE)).toBe(60);
   });
+
+  it('D(20) = 15728640 — DoD canonical check', () => {
+    expect(calcBuildDuration(30, 20, DUR_SCALE)).toBe(15728640);
+  });
 });
 
 // ─── Formula C(L): Build Cost ─────────────────────────────────────────────────
@@ -172,6 +180,118 @@ describe('applyTerrainBonus — round(prodPerTick × (1 + bonusPct / 100))', () 
 
   it('Sawmill L1 on Forest (+20% Wood) → 960', () => {
     expect(applyTerrainBonus(800, 20)).toBe(960);
+  });
+});
+
+// ─── Formula: calcRefund ──────────────────────────────────────────────────────
+
+describe('calcRefund — floor((ticks_remaining / ticks_total) × cost × 0.50)', () => {
+  // Farm L2 build: 90 wood → stored as 9000 (fixed-point ×100), 60 ticks total
+  const COST_WOOD_FP = 9000; // 90 wood × 100
+  const TICKS_TOTAL = 60;
+
+  it('cancel immediately (100% remaining) → 4500 fp (45.00 wood)', () => {
+    expect(calcRefund(60, TICKS_TOTAL, COST_WOOD_FP)).toBe(4500);
+  });
+
+  it('cancel at 50% complete (30 ticks remaining) → 2250 fp (22.50 wood) — DoD canonical check', () => {
+    expect(calcRefund(30, TICKS_TOTAL, COST_WOOD_FP)).toBe(2250);
+  });
+
+  it('cancel at 75% complete (15 ticks remaining) → 1125 fp (11.25 wood)', () => {
+    expect(calcRefund(15, TICKS_TOTAL, COST_WOOD_FP)).toBe(1125);
+  });
+
+  it('cancel at 1 tick remaining → floors down correctly (not ceil) — DoD canonical check', () => {
+    // floor(1/60 × 9000 × 0.5) = floor(75) = 75
+    expect(calcRefund(1, TICKS_TOTAL, COST_WOOD_FP)).toBe(75);
+  });
+
+  it('floor behavior: fractional result always rounds toward zero (game-favoring)', () => {
+    // floor(7/60 × 9000 × 0.5) = floor(525) = 525 — exact, no rounding
+    // floor(11/60 × 9000 × 0.5) = floor(825) = 825 — exact
+    // floor(13/60 × 9000 × 0.5) = floor(975) = 975 — exact
+    // Use a cost that produces a fractional intermediate to verify floor
+    // floor(1/60 × 100 × 0.5) = floor(0.8333) = 0
+    expect(calcRefund(1, 60, 100)).toBe(0);
+  });
+});
+
+// ─── Formula: calcTrainingDuration ───────────────────────────────────────────
+
+describe('calcTrainingDuration — baseTrainTime × count', () => {
+  it('100 Archers (baseTrainTime=20) → 2000 ticks — DoD canonical check', () => {
+    expect(calcTrainingDuration(20, 100)).toBe(2000);
+  });
+
+  it('50 Cavalry (baseTrainTime=30) → 1500 ticks', () => {
+    expect(calcTrainingDuration(30, 50)).toBe(1500);
+  });
+
+  it('1 Catapult (baseTrainTime=60) → 60 ticks', () => {
+    expect(calcTrainingDuration(60, 1)).toBe(60);
+  });
+
+  it('200 Militia (baseTrainTime=10) → 2000 ticks', () => {
+    expect(calcTrainingDuration(10, 200)).toBe(2000);
+  });
+});
+
+// ─── Formula: calcTrainingCost ────────────────────────────────────────────────
+
+describe('calcTrainingCost — perUnitCost × count', () => {
+  // Archer: food=20, wood=20, iron=10
+  it('100 Archers food cost (20 × 100) → 2000', () => {
+    expect(calcTrainingCost(20, 100)).toBe(2000);
+  });
+
+  it('100 Archers wood cost (20 × 100) → 2000', () => {
+    expect(calcTrainingCost(20, 100)).toBe(2000);
+  });
+
+  it('100 Archers iron cost (10 × 100) → 1000', () => {
+    expect(calcTrainingCost(10, 100)).toBe(1000);
+  });
+
+  it('zero per-unit cost always returns 0', () => {
+    expect(calcTrainingCost(0, 100)).toBe(0);
+  });
+});
+
+// ─── Formula: calcProgressPct ─────────────────────────────────────────────────
+
+describe('calcProgressPct — ((ticks_total - ticks_remaining) / ticks_total) × 100', () => {
+  it('Farm L2 build, 25 ticks elapsed (35 remaining of 60) → 41.67%', () => {
+    expect(calcProgressPct(60, 35)).toBe(41.67);
+  });
+
+  it('0 ticks elapsed → 0.00%', () => {
+    expect(calcProgressPct(60, 60)).toBe(0);
+  });
+
+  it('all ticks elapsed → 100.00%', () => {
+    expect(calcProgressPct(60, 0)).toBe(100);
+  });
+
+  it('1 tick elapsed of 3 → 33.33%', () => {
+    expect(calcProgressPct(3, 2)).toBe(33.33);
+  });
+});
+
+// ─── Research Duration (reuses calcBuildDuration with base_time=60) ───────────
+
+describe('Research Duration — calcBuildDuration(60, targetLevel, 2) — base_research_time=60', () => {
+  const BASE_RESEARCH_TIME = 60;
+
+  const cases: [number, number][] = [
+    [2, 120], // 60 × 2^1
+    [3, 240], // 60 × 2^2
+    [5, 960], // 60 × 2^4
+    [10, 30720], // 60 × 2^9
+  ];
+
+  test.each(cases)('target level %i → %i ticks', (targetLevel, expected) => {
+    expect(calcBuildDuration(BASE_RESEARCH_TIME, targetLevel, DUR_SCALE)).toBe(expected);
   });
 });
 

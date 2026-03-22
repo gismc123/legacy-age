@@ -2,7 +2,7 @@
 ### Sub-Phase of: 04 Task Queues
 ### The Math for Queue Times, Resource Costs, Refunds, and Research Scaling
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** 4.1 (Queue tables exist; `build_queue` cost columns are confirmed),
                2.2 (P(L) formula is finalized; `base_rate` and `base_time` values locked)
 **Blocks:** 4.3 (Queue API — the enqueue endpoint computes these values before inserting)
@@ -13,11 +13,11 @@
 
 The following must be finalized before this sub-phase begins:
 
-- [ ] `build_queue` table exists with `ticks_total`, `ticks_remaining`, and all `cost_*` columns
-- [ ] `building_types` seed data is confirmed: `base_time = 30` for all 4 types
-- [ ] The D(L) formula from Phase 2.2 is accepted: `D(L) = base_time × 2^(L-1)`
-- [ ] Research system scope is confirmed (4 research types, max level 10)
-- [ ] Training queue scope is confirmed (7 unit types defined in Phase 05 5.1)
+- [x] `build_queue` table exists with `ticks_total`, `ticks_remaining`, and all `cost_*` columns
+- [x] `building_types` seed data is confirmed: `base_time = 30` for all 4 types
+- [x] The D(L) formula from Phase 2.2 is accepted: `D(L) = base_time × 2^(L-1)`
+- [x] Research system scope is confirmed (4 research types, max level 10)
+- [x] Training queue scope is confirmed (7 unit types defined in Phase 05 5.1)
 
 ---
 
@@ -270,13 +270,13 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-4.2.md` documenting completion date, deviations, and verification command outputs.
-- [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
-- [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
-- [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
-- [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
-- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-4.2.md` documenting completion date, deviations, and verification command outputs.
+- [x] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
+- [x] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
+- [x] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
+- [x] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
+- [x] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
 
 ---
 

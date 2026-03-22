@@ -82,8 +82,8 @@ export class TickProcessor extends WorkerHost {
 
       const citiesCredited = result.length;
 
-      // Step 5: Advance build/research queues [Phase 04 — stub]
-      await this.queueAdvance.advanceQueues(em, nextTick);
+      // Step 5: Advance build/research queues
+      const queueEvents = await this.queueAdvance.advanceQueues(em, nextTick);
 
       // Step 6: Advance marches [Phase 05 — stub]
       await this.marchAdvance.advanceMarches(em, nextTick);
@@ -109,6 +109,29 @@ export class TickProcessor extends WorkerHost {
       // callback returns, i.e., after COMMIT)
       setImmediate(() => {
         this.tickGateway.emitTick(nextTick);
+
+        for (const e of queueEvents.buildComplete) {
+          this.tickGateway.emitBuildComplete(`player:${e.playerId}`, {
+            cityId: e.cityId,
+            buildingType: e.buildingType,
+            newLevel: e.newLevel,
+          });
+        }
+
+        for (const e of queueEvents.researchComplete) {
+          this.tickGateway.emitResearchComplete(`player:${e.playerId}`, {
+            researchType: e.researchType,
+            newLevel: e.newLevel,
+          });
+        }
+
+        for (const e of queueEvents.hospitalComplete) {
+          this.tickGateway.emitHospitalComplete(`player:${e.playerId}`, {
+            cityId: e.cityId,
+            unitSlug: e.unitSlug,
+            count: e.count,
+          });
+        }
 
         for (const report of battleReports) {
           this.tickGateway.emitBattleReport(report.attackerId, report);

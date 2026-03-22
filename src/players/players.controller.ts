@@ -36,4 +36,12 @@ export class PlayersController {
     if (!found) throw new NotFoundException('Player not found');
     return found;
   }
+
+  @Get('me/research')
+  @UseGuards(JwtGuard)
+  @ApiBearerAuth()
+  @ApiOperation({ summary: 'All research levels for the authenticated player' })
+  myResearch(@CurrentPlayer() player: JwtPayload) {
+    return this.playersService.getMyResearch(player.sub);
+  }
 }

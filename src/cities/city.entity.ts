@@ -12,6 +12,7 @@ import {
 import { Player } from '../players/player.entity';
 import { ResourceLedger } from '../resources/resource-ledger.entity';
 import { Building } from '../buildings/building.entity';
+import { Army } from '../military/army.entity';
 
 @Entity('cities')
 @Index(['coordX', 'coordY'], { unique: true })
@@ -46,4 +47,7 @@ export class City {
 
   @OneToMany(() => Building, (building) => building.city)
   buildings!: Building[];
+
+  @OneToOne(() => Army, (army) => army.city)
+  army!: Army;
 }

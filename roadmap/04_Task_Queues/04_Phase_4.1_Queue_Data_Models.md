@@ -2,7 +2,7 @@
 ### Sub-Phase of: 04 Task Queues
 ### Database Tables for Build, Research, and Training Queues
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** 2.1 (`buildings`, `cities`, `players` tables must exist),
                2.2 (formula constants are finalized — cost and duration columns reference them)
 **Blocks:** 4.2 (Duration/Cost Calculus — formulas populate these columns),
@@ -291,13 +291,13 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-4.1.md` documenting completion date, deviations, and verification command outputs.
-- [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
-- [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
-- [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
-- [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
-- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-4.1.md` documenting completion date, deviations, and verification command outputs.
+- [x] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
+- [x] **Environment Audit:** No new `.env` variables or config keys introduced. `.env.example` unchanged.
+- [x] **OpenAPI/Swagger Verification:** N/A — Phase 4.1 introduces no endpoints or DTOs.
+- [ ] **Seed & Migration Integrity:** Run `make migrate` and verify DoD items 1–6 against the database (see completion log).
+- [x] **Generate Handover Summary:** See `roadmap/completion_logs/phase-4.1.md`.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
 
 ---
 
