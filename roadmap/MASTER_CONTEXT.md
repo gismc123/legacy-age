@@ -387,6 +387,18 @@ Phases 07 and 08 can begin in parallel once Phase 06 is stable.
 *This document is frozen once Phase 02 begins. Changes require a formal revision
 note appended to this file.*
 
+### Phase 5.3 — 2026-03-23
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 5.3 and are recorded here for Phase 06 authors:
+
+- **`combat.wounding_rate` and `hospital.base_cap` added to `REQUIRED_KEYS`:** Both config keys were seeded in Phase 4.4 migration (`game_configs`), but the `GlobalConfigService.REQUIRED_KEYS` array did not include them. This caused a silent gap where the server would not fail fast if these keys were missing. Both are now in `REQUIRED_KEYS`.
+
+- **Wounded units are NOT added back to the active garrison:** The `classifyDefenderCasualties()` helper partitions casualties into `dead` and `wounded`. The garrison is updated to `survivingDefender` (from the simulation), which already reflects ALL killed units removed. The `wounded` partition is written to `armies.wounded` JSONB pool — it is never re-added to the active garrison. Healing via `hospital_queue` (Phase 4.4) increments the garrison when complete. This is consistent with the `enqueueHeal()` system which only removes from the wounded pool (not the garrison), and `healComplete` which increments the garrison.
+
+- **Attacker wounded pool is deferred:** Section 6.6 of the MASTER_CONTEXT mentions attacker casualties also follow the hospital split (based on origin city's hospital), applied on return. This was not implemented in Phase 5.3 (not in the DoD). Phase 5.3.1 or 6+ can add this.
+
+- **`cities` table uses `coord_x`/`coord_y` not `x`/`y`:** The Phase 5.2 `resolveMarch` incorrectly queried `WHERE x = $1 AND y = $2` — the cities table has `coord_x` and `coord_y` columns. Phase 5.3 corrected this to `WHERE coord_x = $1 AND coord_y = $2`.
+
 ---
 
 ## Revision Notes

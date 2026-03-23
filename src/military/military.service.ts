@@ -422,14 +422,18 @@ export class MilitaryService {
         loot_gold: string;
         departed_at: string;
         arrived_at: string | null;
+        battle_id: string | null;
       }>
     >(
-      `SELECT id, origin_city_id, target_x, target_y, ticks_remaining, ticks_total, auto_retreat,
-              phase, militia, swordsman, pikeman, cavalry, archer, crossbow, catapult,
-              loot_food, loot_wood, loot_stone, loot_iron, loot_gold,
-              departed_at, arrived_at
-       FROM marches
-       WHERE id = $1 AND player_id = $2`,
+      `SELECT m.id, m.origin_city_id, m.target_x, m.target_y, m.ticks_remaining, m.ticks_total,
+              m.auto_retreat, m.phase,
+              m.militia, m.swordsman, m.pikeman, m.cavalry, m.archer, m.crossbow, m.catapult,
+              m.loot_food, m.loot_wood, m.loot_stone, m.loot_iron, m.loot_gold,
+              m.departed_at, m.arrived_at,
+              b.id AS battle_id
+       FROM marches m
+       LEFT JOIN battles b ON b.march_id = m.id
+       WHERE m.id = $1 AND m.player_id = $2`,
       [marchId, playerId],
     );
 
@@ -463,6 +467,7 @@ export class MilitaryService {
       },
       departedAt: r.departed_at,
       arrivedAt: r.arrived_at,
+      battleId: r.battle_id ?? null,
     };
   }
 

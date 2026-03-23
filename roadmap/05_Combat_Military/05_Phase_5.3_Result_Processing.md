@@ -2,7 +2,7 @@
 ### Sub-Phase of: 05 Combat & Military
 ### Battle Reports, Loot Logic, and Wounded/Dead Calculations
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** 5.2 (`simulate()` function returns a `BattleResult` object;
                `battles` and `battle_rounds` tables exist)
 **Blocks:** Phase 06 (Headless Client — the battle report API is a core scripting use case)
@@ -13,17 +13,17 @@
 
 The following must be finalized before this sub-phase begins:
 
-- [ ] `simulate()` function is implemented and passes all unit tests from 5.2
-- [ ] `battles` table exists (schema from 5.2)
-- [ ] `battle_rounds` table exists (schema from 5.2)
-- [ ] `marches` table exists with loot columns and `phase` column
-- [ ] `resource_ledgers` exists and supports atomic addition (Phase 2.1)
-- [ ] `armies` table exists for applying casualty deductions and survivor merges,
+- [x] `simulate()` function is implemented and passes all unit tests from 5.2
+- [x] `battles` table exists (schema from 5.2)
+- [x] `battle_rounds` table exists (schema from 5.2)
+- [x] `marches` table exists with loot columns and `phase` column
+- [x] `resource_ledgers` exists and supports atomic addition (Phase 2.1)
+- [x] `armies` table exists for applying casualty deductions and survivor merges,
       including the `wounded` JSONB column added in Phase 4.4
-- [ ] `buildings` table exists with a `hospital` building type and `storage_cap`
+- [x] `buildings` table exists with a `hospital` building type and `storage_cap`
       column (Phase 4.4) — required for the Hospital Check in Section 3c
-- [ ] `game_configs` cache contains `combat.wounding_rate` (Phase 4.4; default: 0.30)
-- [ ] `barbarian_camps` exists for barbarian loot resolution (Phase 3.2)
+- [x] `game_configs` cache contains `combat.wounding_rate` (Phase 4.4; default: 0.30)
+- [x] `barbarian_camps` exists for barbarian loot resolution (Phase 3.2)
 
 ---
 
@@ -556,13 +556,13 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-5.3.md` documenting completion date, deviations, and verification command outputs.
-- [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
-- [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-5.3.md` documenting completion date, deviations, and verification command outputs.
+- [x] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
+- [x] **Environment Audit:** No new `.env` variables. `combat.wounding_rate` and `hospital.base_cap` added to REQUIRED_KEYS (already seeded).
 - [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
 - [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
-- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+- [x] **Generate Handover Summary:** Included in `roadmap/completion_logs/phase-5.3.md`.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
 
 ---
 

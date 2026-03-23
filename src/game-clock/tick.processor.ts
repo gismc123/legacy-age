@@ -85,10 +85,10 @@ export class TickProcessor extends WorkerHost {
       // Step 5: Advance build/research queues
       const queueEvents = await this.queueAdvance.advanceQueues(em, nextTick);
 
-      // Step 6: Advance marches [Phase 05 — stub]
-      await this.marchAdvance.advanceMarches(em, nextTick);
+      // Step 6: Advance marches + resolve returned marches (loot credit, garrison merge)
+      const returnedReports = await this.marchAdvance.advanceMarches(em, nextTick);
 
-      // Step 7: Resolve arrived marches / combat [Phase 05 — stub]
+      // Step 7: Resolve arrived marches / combat (loot deduction, hospital, phase transition)
       const battleReports = await this.marchAdvance.resolveArrivedMarches(em, nextTick);
 
       committedTick = nextTick;
@@ -141,11 +141,17 @@ export class TickProcessor extends WorkerHost {
           });
         }
 
+        // Emit combat-resolution reports (march arrived and fought)
         for (const report of battleReports) {
           this.tickGateway.emitBattleReport(`player:${report.attackerId}`, report);
           if (report.defenderId) {
             this.tickGateway.emitBattleReport(`player:${report.defenderId}`, report);
           }
+        }
+
+        // Emit returned-march reports (loot credited to origin city)
+        for (const report of returnedReports) {
+          this.tickGateway.emitBattleReport(`player:${report.attackerId}`, report);
         }
       });
     });
