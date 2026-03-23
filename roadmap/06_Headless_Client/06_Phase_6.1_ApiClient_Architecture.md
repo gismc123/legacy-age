@@ -2,7 +2,7 @@
 ### Sub-Phase of: 06 Headless Client
 ### HTTP Wrapper Design, Typed Interfaces, and Error Handling
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** Phases 02–05 complete (all game APIs are stable and validated),
                Phase 1.3 (OpenAPI spec is available at `/api-json`)
 **Blocks:** 6.2 (Auth/Token Lifecycle — builds on ApiClient),
@@ -14,11 +14,11 @@
 
 The following must be finalized before this sub-phase begins:
 
-- [ ] All game API endpoints (Phases 02–05) are implemented and pass their acceptance criteria
-- [ ] The Swagger/OpenAPI JSON spec is accessible at `http://localhost:1020/api-json`
-- [ ] The response envelope `{ ok, data, meta }` is uniformly applied to all endpoints
-- [ ] RFC 7807 error format is uniformly applied to all error responses
-- [ ] The `client/` directory exists in the repository (empty, from Phase 1.1)
+- [x] All game API endpoints (Phases 02–05) are implemented and pass their acceptance criteria
+- [x] The Swagger/OpenAPI JSON spec is accessible at `http://localhost:1020/api-json`
+- [x] The response envelope `{ ok, data, meta }` is uniformly applied to all endpoints
+- [x] RFC 7807 error format is uniformly applied to all error responses
+- [x] The `client/` directory exists in the repository (empty, from Phase 1.1)
 
 ---
 
@@ -361,13 +361,13 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-6.1.md` documenting completion date, deviations, and verification command outputs.
-- [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
-- [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
-- [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
-- [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
-- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-6.1.md` documenting completion date, deviations, and verification command outputs.
+- [x] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
+- [x] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
+- [x] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
+- [x] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
+- [x] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
 
 ---
 

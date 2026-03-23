@@ -1,0 +1,19 @@
+{
+  "name": "legacy-age-client",
+  "version": "1.0.0",
+  "description": "Headless scripting client for Legacy Age API",
+  "private": true,
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "dotenv": "^16.4.5"
+  },
+  "devDependencies": {
+    "@types/node": "^20.14.0",
+    "typescript": "^5.4.5"
+  },
+  "engines": {
+    "node": ">=20"
+  }
+}

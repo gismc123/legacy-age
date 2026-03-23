@@ -644,3 +644,33 @@ note appended to this file.*
 - **`BattleReportEvent` expanded to 8 fields:** `reportId`, `marchId`, `attackerId`, `defenderId` (nullable for barbarians), `outcome`, `roundsFought`, `targetX`, `targetY`. The tick processor now correctly uses `player:${report.attackerId}` room format (bug in Phase 5.1 stub corrected).
 
 - **No new `.env` variables or `game_configs` keys.** Uses existing `combat.max_rounds` and `combat.auto_retreat_threshold`.
+
+### Phase 5.3 — 2026-03-23
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 5.3 (Result Processing):
+
+- **`advanceMarches` return type changed to `Promise<BattleReportEvent[]>`.** Phase 5.3 added `resolveReturnedMarches` inside `advanceMarches`, which emits loot-arrived events. To let `TickProcessor` emit these post-commit alongside combat-phase events, `advanceMarches` now returns all report events. This is a breaking change to the `MarchAdvanceService` signature — any future phase that calls `advanceMarches` must consume the returned events.
+
+- **Loot carry constraint uses `economy.loot_priority` config key.** Priority order is `["food","wood","stone","iron","gold"]`. Resources are filled in this order up to the carry capacity sum. `applyCarryConstraint()` is a pure helper in `battle-result.ts` — future changes to priority order only require updating the `game_configs` seed value.
+
+- **Hospital capacity formula: `floor(killed × woundingRate)` wounded per unit type, capped by `spaceRemaining`.** The cap is per-city across all unit types combined (`storageCap - currentWounded`). Overflow goes permanently dead. Attacker casualties are permanently dead in Phase 5.3 MVP; the wounded split for returning march survivors is deferred to a future sub-phase.
+
+- **`GET /v1/marches/:id` now includes `battleId` via LEFT JOIN.** `MilitaryService.getMarch()` was updated to LEFT JOIN the `battles` table on `march_id`. The `battleId` field is `null` until the march has engaged in combat. Phase 6.2+ polling loops must handle the null case.
+
+- **`cities` column name is `coord_x`/`coord_y`, not `x`/`y`.** A Phase 5.2 bug used `WHERE x = $1 AND y = $2`; Phase 5.3 corrected all march-resolution queries to `WHERE coord_x = $1 AND coord_y = $2`. Future code joining `cities` must use the `coord_*` column names.
+
+- **Two `game_configs` keys added to `REQUIRED_KEYS`.** `combat.wounding_rate` (default `0.30`) and `hospital.base_cap` (default `50`). Both were already seeded in migration 008. Adding them to `REQUIRED_KEYS` means the server will refuse to start if the seed is missing — use this gate for any key that is formula-critical.
+
+### Phase 6.1 — 2026-03-23
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 6.1 (ApiClient Architecture):
+
+- **`client/` is a fully standalone Node.js project.** It has its own `package.json`, `tsconfig.json`, and `node_modules/`. It imports nothing from `src/`. Type contracts are maintained exclusively through `client/src/types/api.ts`, which is derived from the OpenAPI spec — not from server source files. This is intentional: any server refactor that silently changes the API shape must be caught by TypeScript compile errors in the client, not by a broken import.
+
+- **`tokenProvider: () => Promise<string | null>` callback pattern.** `ApiClient` never stores a token. Phase 6.2 will implement the refresh loop and pass a closure over the current token into `ApiClient`. Scripts instantiate `ApiClient` by passing `auth.getToken` (Phase 6.2) — the HTTP layer and auth layer have zero coupling.
+
+- **`NetworkError.retryable` is always `true`.** Only network-level failures (connection refused, DNS, timeout) are automatically retryable. `ApiError` (4xx) and `ServerError` (5xx) are never retried by default. Phase 6.2 will implement retry logic that checks `error instanceof NetworkError && error.retryable`.
+
+- **Client-side env vars are loaded from `client/.env`, not the server's `.env`.** `config.ts` calls `dotenv.config({ path: path.resolve(__dirname, '../../.env') })` which resolves to `client/.env`. The server's root `.env` is never read by client scripts. See `client/.env.example` for all required variables.
+
+- **No `any` types anywhere in `client/src/`.** `tsconfig.json` enables `noImplicitAny`. Every method return type is explicitly declared. TypeScript compile errors in the client are the first signal of a server API change.
