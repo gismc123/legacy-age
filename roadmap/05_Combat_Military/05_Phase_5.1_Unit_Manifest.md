@@ -2,7 +2,7 @@
 ### Sub-Phase of: 05 Combat & Military
 ### Stats for Every Unit Type, the Army Model, and Training Infrastructure
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** 4.1 (`armies` and `training_queue` tables defined),
                2.1 (`cities`, `players` models finalized),
                3.1 (coordinate geometry — march distance uses x,y)
@@ -15,11 +15,11 @@
 
 The following must be finalized before this sub-phase begins:
 
-- [ ] `armies` table exists (from 4.1) with one integer column per unit type name
-- [ ] `training_queue` table exists (from 4.1) but its `unit_type_id` FK is not yet
+- [x] `armies` table exists (from 4.1) with one integer column per unit type name
+- [x] `training_queue` table exists (from 4.1) but its `unit_type_id` FK is not yet
       resolved (this sub-phase creates the `unit_types` table it references)
-- [ ] Phase 4.2 training cost/duration formulas are confirmed
-- [ ] All 7 unit slugs from the original phase design are confirmed: militia,
+- [x] Phase 4.2 training cost/duration formulas are confirmed
+- [x] All 7 unit slugs from the original phase design are confirmed: militia,
       swordsman, pikeman, cavalry, archer, crossbow, catapult
 
 ---
@@ -309,13 +309,13 @@ done
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-5.1.md` documenting completion date, deviations, and verification command outputs.
-- [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
-- [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
-- [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
-- [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
-- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-5.1.md` documenting completion date, deviations, and verification command outputs.
+- [x] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
+- [x] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
+- [x] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
+- [x] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
+- [x] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
 
 ---
 

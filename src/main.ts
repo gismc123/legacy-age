@@ -8,7 +8,7 @@ import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { GameClockService } from './game-clock/game-clock.service';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { version } = require('../package.json') as { version: string };
+const { version } = require('../../package.json') as { version: string };
 
 async function bootstrap() {
   const app = await NestFactory.create(AppModule);

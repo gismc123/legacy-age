@@ -5,7 +5,7 @@ import { SkipEnvelope } from '../common/decorators/skip-envelope.decorator';
 import { GameClockService } from '../game-clock/game-clock.service';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { version } = require('../../package.json') as { version: string };
+const { version } = require('../../../package.json') as { version: string };
 
 @ApiExcludeController()
 @SkipThrottle()

@@ -592,3 +592,25 @@ note appended to this file.*
 - **`TrainingQueue` TypeORM entity is registered in `QueuesModule` via `TypeOrmModule.forFeature([TrainingQueue])`.** This follows the pattern for other queue entities. No TypeORM entity is used directly by `QueueAdvanceService` (which uses raw `em.query()`) — the registration is for future Phase 5.1 service use.
 
 - **No new `.env` variables or `game_configs` keys.** This hotfix is purely structural — no balance constants changed.
+
+### Phase 5.1 — 2026-03-23
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 5.1 (Unit Manifest):
+
+- **`marches` table created in migration 010.** All unit-snapshot columns (7 INT columns mirroring `armies`), loot BIGINT columns, `phase VARCHAR(16)`, and FKs to `players` and `cities`. Partial indexes on `(player_id) WHERE phase = 'outgoing'` and `(player_id) WHERE phase = 'returning'` for tick worker efficiency.
+
+- **`MilitaryModule` now exposes `MilitaryController` and `MilitaryService`.** Five endpoints: `GET /v1/cities/:id/army`, `POST /v1/cities/:id/train`, `GET /v1/cities/:id/marches`, `POST /v1/cities/:id/march`, `GET /v1/marches/:id`. Training endpoint is in `MilitaryController`, not `QueueController`.
+
+- **Training cost formula: `cost = unit_type.cost_{resource} × count × 100` (fixed-point).** `ticks_total = base_train_time × count`. No scaling factor applied. This follows the linear helpers implied in Phase 4.2 notes. Phase 5.2 and beyond must not change these formulas without updating the stat table.
+
+- **March travel time: `ticks = max(1, ceil(euclidean(origin, target) / min_spd))`.** Minimum march duration is 1 tick even for adjacent cells. `marchTicks()` from `src/map/geometry.ts` is used directly.
+
+- **`sendMarch` uses a SERIALIZABLE transaction with `FOR UPDATE` lock on `armies`.** Garrison availability is checked inside the transaction after locking to prevent race conditions. Atomicity: units deducted from `armies` and march row inserted in one commit.
+
+- **`advanceMarches` decrements `ticks_remaining` for outgoing and returning marches each tick.** Sets `ticks_remaining = ticks_remaining - 1 WHERE phase IN ('outgoing','returning') AND ticks_remaining > 0`. Combat resolution (phase transition) is Phase 5.2.
+
+- **Auth bug fixed: `auth.service.ts` `login()` raw query result uses snake_case keys.** `dataSource.query()` returns `{ id, password_hash }` not `{ id, passwordHash }`. The type annotation changed from `Player[]` to `Array<{ id: string; password_hash: string }>`. This was a pre-existing latent bug exposed during Phase 5.1 integration testing.
+
+- **Duplicate `JWT_PUBLIC_KEY` entry in `.env` removed.** A second `JWT_PUBLIC_KEY=-----BEGIN PUBLIC KEY-----` line (incomplete) was overwriting the first. Removed during Phase 5.1 testing.
+
+- **No new `.env` variables or `game_configs` keys.** No new game constants introduced.

@@ -4,7 +4,6 @@ import { DataSource } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { Redis } from 'ioredis';
 import { randomUUID } from 'crypto';
-import { Player } from '../players/player.entity';
 
 export const REDIS_CLIENT = 'REDIS_CLIENT';
 
@@ -27,7 +26,7 @@ export class AuthService {
   ) {}
 
   async login(username: string, password: string): Promise<TokenPair> {
-    const rows = await this.dataSource.query<Player[]>(
+    const rows = await this.dataSource.query<Array<{ id: string; password_hash: string }>>(
       `SELECT id, password_hash FROM players WHERE username = $1`,
       [username],
     );
@@ -37,7 +36,7 @@ export class AuthService {
     }
 
     const player = rows[0];
-    const valid = await bcrypt.compare(password, player.passwordHash);
+    const valid = await bcrypt.compare(password, player.password_hash);
     if (!valid) {
       throw new UnauthorizedException('Invalid credentials');
     }
