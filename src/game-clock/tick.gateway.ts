@@ -31,8 +31,13 @@ export interface TrainingCompleteEvent {
 
 export interface BattleReportEvent {
   reportId: string;
+  marchId: string;
   attackerId: string;
-  defenderId: string;
+  defenderId: string | null;
+  outcome: 'attacker_victory' | 'defender_victory' | 'draw' | 'retreat';
+  roundsFought: number;
+  targetX: number;
+  targetY: number;
 }
 
 @WebSocketGateway({ cors: true })

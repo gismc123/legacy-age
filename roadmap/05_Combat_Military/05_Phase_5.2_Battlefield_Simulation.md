@@ -2,7 +2,7 @@
 ### Sub-Phase of: 05 Combat & Military
 ### The Turn-Based Range/Movement Loop Logic
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** 5.1 (All unit stats finalized; `unit_types` table seeded; `marches` table exists)
 **Blocks:** 5.3 (Result Processing — uses the BattleResult object produced by the simulation)
 
@@ -12,12 +12,12 @@
 
 The following must be finalized before this sub-phase begins:
 
-- [ ] `unit_types` has all 7 rows with correct stats (RNG, SPD, ATK, DEF, HP, carry)
-- [ ] `marches` table exists and can represent an army snapshot (all unit columns)
-- [ ] `armies` table exists for defender garrison reads
-- [ ] `battles` and `battle_rounds` tables are defined (this sub-phase creates them)
-- [ ] `barbarian_camps` table is populated (Phase 3.2) for barbarian defense logic
-- [ ] The abstract position/tier model from 5.1 is accepted (no spatial simulation)
+- [x] `unit_types` has all 7 rows with correct stats (RNG, SPD, ATK, DEF, HP, carry)
+- [x] `marches` table exists and can represent an army snapshot (all unit columns)
+- [x] `armies` table exists for defender garrison reads
+- [x] `battles` and `battle_rounds` tables are defined (this sub-phase creates them)
+- [x] `barbarian_camps` table is populated (Phase 3.2) for barbarian defense logic
+- [x] The abstract position/tier model from 5.1 is accepted (no spatial simulation)
 
 ---
 
@@ -391,13 +391,13 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-5.2.md` documenting completion date, deviations, and verification command outputs.
-- [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
-- [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
-- [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
-- [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
-- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-5.2.md` documenting completion date, deviations, and verification command outputs.
+- [x] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
+- [x] **Environment Audit:** No new `.env` variables or config keys introduced.
+- [x] **OpenAPI/Swagger Verification:** No new REST endpoints in this phase (combat is tick-internal).
+- [x] **Seed & Migration Integrity:** `make migrate` applied migration 011 cleanly. `make seed` unaffected.
+- [x] **Generate Handover Summary:** Included in `roadmap/completion_logs/phase-5.2.md`.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
 
 ---
 

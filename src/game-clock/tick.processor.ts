@@ -142,8 +142,10 @@ export class TickProcessor extends WorkerHost {
         }
 
         for (const report of battleReports) {
-          this.tickGateway.emitBattleReport(report.attackerId, report);
-          this.tickGateway.emitBattleReport(report.defenderId, report);
+          this.tickGateway.emitBattleReport(`player:${report.attackerId}`, report);
+          if (report.defenderId) {
+            this.tickGateway.emitBattleReport(`player:${report.defenderId}`, report);
+          }
         }
       });
     });

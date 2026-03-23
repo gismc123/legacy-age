@@ -614,3 +614,21 @@ note appended to this file.*
 - **Duplicate `JWT_PUBLIC_KEY` entry in `.env` removed.** A second `JWT_PUBLIC_KEY=-----BEGIN PUBLIC KEY-----` line (incomplete) was overwriting the first. Removed during Phase 5.1 testing.
 
 - **No new `.env` variables or `game_configs` keys.** No new game constants introduced.
+
+### Phase 5.2 — 2026-03-23
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 5.2 (Battlefield Simulation):
+
+- **`battles` and `battle_rounds` tables created in migration 011.** `battles` holds one summary row per combat encounter. `battle_rounds` holds one row per round with a `events` JSONB array and per-side `casualties_attacker`/`casualties_defender` JSONB objects. Loot columns on `battles` default to 0 and are populated by Phase 5.3.
+
+- **`BattleSimulationService` is a pure NestJS service with no DB dependencies.** It accepts `attackerUnits`, `defenderUnits`, `autoRetreat`, `unitStats[]`, `maxRounds`, and `retreatThreshold` and returns `BattleResult`. The service is deterministic (no RNG). Registered in `MilitaryModule`.
+
+- **`resolveArrivedMarches()` is now fully implemented in `MarchAdvanceService`.** It finds marches with `ticks_remaining = 0 AND phase = 'outgoing'` using `FOR UPDATE SKIP LOCKED`, determines the target type (own city → no combat, enemy city, barbarian camp, or empty tile), runs the simulation, persists battle records, updates unit counts for both sides, and transitions the march to `returning` or `completed`.
+
+- **March phase transition rule:** march becomes `completed` only when the attacker has zero survivors. All other outcomes (victory, draw, retreat) produce `returning` with `ticks_remaining = ticks_total`.
+
+- **Barbarian camp defenders: only militia, swordsman, archer.** The `barbarian_camps` table only carries `militia_count`, `swordsman_count`, and `archer_count`. The simulation for barbarian targets uses only these three unit types. Post-combat, the camp's counts are updated to survivors.
+
+- **`BattleReportEvent` expanded to 8 fields:** `reportId`, `marchId`, `attackerId`, `defenderId` (nullable for barbarians), `outcome`, `roundsFought`, `targetX`, `targetY`. The tick processor now correctly uses `player:${report.attackerId}` room format (bug in Phase 5.1 stub corrected).
+
+- **No new `.env` variables or `game_configs` keys.** Uses existing `combat.max_rounds` and `combat.auto_retreat_threshold`.
