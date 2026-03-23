@@ -673,4 +673,20 @@ note appended to this file.*
 
 - **Client-side env vars are loaded from `client/.env`, not the server's `.env`.** `config.ts` calls `dotenv.config({ path: path.resolve(__dirname, '../../.env') })` which resolves to `client/.env`. The server's root `.env` is never read by client scripts. See `client/.env.example` for all required variables.
 
+### Phase 6.2 — 2026-03-23
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 6.2 (Auth and Token Lifecycle):
+
+- **`.tokens.json` persists session state across one-shot script invocations.** Written to `client/.tokens.json` with mode `0o600`. Schema: `{ accessToken, refreshToken, expiresAt, savedAt }` (all ISO-8601 strings). Listed in `client/.gitignore`. `loadTokens()` returns `null` on any read/parse failure — callers treat null as "no session".
+
+- **60-second expiry buffer in `isAccessTokenExpired`.** The token is treated as expired 60 seconds before `expiresAt`. This prevents the race where a token is valid at check-time but expires before the server validates it.
+
+- **`saveTokens` computes `expiresAt` from `JWT_ACCESS_EXPIRY` env var (default 3600s).** This value must match the server's `JWT_EXPIRATION`. It is read directly from `process.env` in `auth.ts` — not added to `config.ts` because it has a safe default and is only used internally.
+
+- **`ensureAuthenticated(client)` is the single entry point for all scripts.** Pass it as a closure: `new ApiClient(config.serverUrl, () => ensureAuthenticated(client))`. The auth layer has zero coupling to the HTTP layer.
+
+- **`pollUntil<T>` evaluates the predicate before the first wait.** If `until(result)` is true on the first call, the result is returned immediately — no tick delay. This is important for scripts that call `pollUntil` on a condition that may already be satisfied.
+
+- **`PollTimeoutError` is a named class** so scripts can `catch (err) { if (err instanceof PollTimeoutError) ... }` and decide whether to retry with a longer timeout or abort cleanly.
+
 - **No `any` types anywhere in `client/src/`.** `tsconfig.json` enables `noImplicitAny`. Every method return type is explicitly declared. TypeScript compile errors in the client are the first signal of a server API change.

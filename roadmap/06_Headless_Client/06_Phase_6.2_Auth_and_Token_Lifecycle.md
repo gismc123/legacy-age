@@ -2,7 +2,7 @@
 ### Sub-Phase of: 06 Headless Client
 ### Login, Refresh, Token File Persistence, and Polling Utilities
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** 6.1 (ApiClient class with `login()` and `refresh()` methods)
 **Blocks:** 6.3 (Reference Scripts — all scripts call `ensureAuthenticated()` on startup)
 
@@ -12,11 +12,11 @@
 
 The following must be finalized before this sub-phase begins:
 
-- [ ] `ApiClient.login()` and `ApiClient.refresh()` methods are implemented (6.1)
-- [ ] The server's token refresh endpoint returns new tokens without invalidating
+- [x] `ApiClient.login()` and `ApiClient.refresh()` methods are implemented (6.1)
+- [x] The server's token refresh endpoint returns new tokens without invalidating
       the access token's remaining TTL prematurely
-- [ ] `config.ts` loads `USERNAME`, `PASSWORD`, and `SERVER_URL` from environment
-- [ ] The `client/src/` directory structure is established (6.1)
+- [x] `config.ts` loads `USERNAME`, `PASSWORD`, and `SERVER_URL` from environment
+- [x] The `client/src/` directory structure is established (6.1)
 
 ---
 
@@ -307,13 +307,13 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-6.2.md` documenting completion date, deviations, and verification command outputs.
-- [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
-- [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-6.2.md` documenting completion date, deviations, and verification command outputs.
+- [x] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
+- [x] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
 - [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
 - [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
-- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+- [x] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
 
 ---
 

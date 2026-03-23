@@ -1,0 +1,9 @@
+node_modules/
+dist/
+
+# Environment — contains credentials, never commit
+.env
+
+# Token file — contains live JWT/refresh tokens
+# Permissions should be 600 (owner read/write only)
+.tokens.json
