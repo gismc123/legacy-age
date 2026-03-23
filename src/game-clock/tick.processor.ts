@@ -133,6 +133,14 @@ export class TickProcessor extends WorkerHost {
           });
         }
 
+        for (const e of queueEvents.trainingComplete) {
+          this.tickGateway.emitTrainingComplete(`player:${e.playerId}`, {
+            cityId: e.cityId,
+            unitSlug: e.unitSlug,
+            count: e.count,
+          });
+        }
+
         for (const report of battleReports) {
           this.tickGateway.emitBattleReport(report.attackerId, report);
           this.tickGateway.emitBattleReport(report.defenderId, report);

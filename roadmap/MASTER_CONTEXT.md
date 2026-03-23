@@ -570,3 +570,25 @@ note appended to this file.*
 - **Healing cost: food/wood/iron only; stone and gold always 0.** Unit training costs (per Phase 5.1 stat table) only involve food, wood, and iron. `hospital_queue` retains `cost_stone` and `cost_gold` columns for schema symmetry with other queue tables, but they are always stored as 0. Callers should not rely on stone/gold hospital costs being meaningful.
 
 - **`app.module.spec.ts` InfrastructureMockModule must include `GlobalConfigService`.** Phase 4.4 wires `QueueService` and `HospitalService` into `QueuesModule`, which `GameClockModule` imports. Both services depend on `GlobalConfigService`. The smoke test's `InfrastructureMockModule` now provides a mock `GlobalConfigService` (`get: jest.fn().mockReturnValue(1)`). Future modules added to `QueuesModule` that introduce new global service dependencies must also be mocked here.
+
+### Phase 4.5.1 — 2026-03-23
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 4.5.1 (Midway Hotfix):
+
+- **`training_queue` table created in migration 009, not Phase 5.1.** The deferred table from Phase 4.1 is now created in `20260321000009_training_queue.ts` since `unit_types` (its FK dependency) was created in migration 008. Phase 5.1 must use `CREATE TABLE IF NOT EXISTS training_queue` and skip re-creation.
+
+- **`training_queue` cost columns are food/wood/iron only.** Unlike `build_queue` and `research_queue` (which carry all 5 resource columns), `training_queue` omits `cost_stone` and `cost_gold`. Unit training costs only involve food, wood, and iron per the Phase 5.1 stat table.
+
+- **Partial unique index `idx_training_queue_active_per_type` on `(city_id, unit_type_id) WHERE status = 'in_progress'`.** This allows simultaneous training of different unit types in one city but prevents two concurrent batches of the same unit type. Phase 5.1 `enqueueTraining()` must catch PostgreSQL error `23505` and translate it to HTTP 400 `queue/queue-slot-occupied`.
+
+- **`QueueAdvanceResult` gains `trainingComplete: TrainingCompleteEvent[]`.** Steps 10–12 in `QueueAdvanceService.advanceQueues()` follow the hospital queue pattern: decrement timers, collect completed rows (JOIN to `unit_types` for slug), apply `UPDATE armies SET {unit_slug} = {unit_slug} + count`, mark completed, push event. Dynamic column name is safe — slugs come from `unit_types.slug`, not user input.
+
+- **`research_queue.city_id` added as nullable UUID FK to `cities(id) ON DELETE SET NULL`.** Records which city paid the research cost so `cancelResearch()` can credit the refund to the correct ledger. Historical rows (before this migration) have `city_id = NULL`. `cancelResearch()` returns HTTP 400 `queue/origin-city-unknown` for any NULL row.
+
+- **`enqueueResearch()` now stores `city_id` in the INSERT.** The column is passed as `$2`; parameter positions for remaining columns shift accordingly (`$3` through `$10`).
+
+- **`cancelResearch(playerId, queueId)` owns by `player_id`, not `city_id`.** Research is player-scoped; the ownership check uses `player_id` on the `research_queue` row directly. The `cityId` URL param in `DELETE /v1/cities/:cityId/research/:queueId` is accepted for REST consistency (mirrors the build cancel path) but is not used in the query.
+
+- **`TrainingQueue` TypeORM entity is registered in `QueuesModule` via `TypeOrmModule.forFeature([TrainingQueue])`.** This follows the pattern for other queue entities. No TypeORM entity is used directly by `QueueAdvanceService` (which uses raw `em.query()`) — the registration is for future Phase 5.1 service use.
+
+- **No new `.env` variables or `game_configs` keys.** This hotfix is purely structural — no balance constants changed.

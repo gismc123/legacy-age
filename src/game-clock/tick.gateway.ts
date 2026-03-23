@@ -23,6 +23,12 @@ export interface HospitalCompleteEvent {
   count: number;
 }
 
+export interface TrainingCompleteEvent {
+  cityId: string;
+  unitSlug: string;
+  count: number;
+}
+
 export interface BattleReportEvent {
   reportId: string;
   attackerId: string;
@@ -48,6 +54,10 @@ export class TickGateway {
 
   emitHospitalComplete(playerRoom: string, event: HospitalCompleteEvent): void {
     this.server?.to(playerRoom).emit('hospital.complete', event);
+  }
+
+  emitTrainingComplete(playerRoom: string, event: TrainingCompleteEvent): void {
+    this.server?.to(playerRoom).emit('training.complete', event);
   }
 
   emitBattleReport(playerRoom: string, event: BattleReportEvent): void {

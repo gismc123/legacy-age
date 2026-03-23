@@ -23,10 +23,18 @@ export interface HospitalCompleteEvent {
   count: number;
 }
 
+export interface TrainingCompleteEvent {
+  playerId: string;
+  cityId: string;
+  unitSlug: string;
+  count: number;
+}
+
 export interface QueueAdvanceResult {
   buildComplete: BuildCompleteEvent[];
   researchComplete: ResearchCompleteEvent[];
   hospitalComplete: HospitalCompleteEvent[];
+  trainingComplete: TrainingCompleteEvent[];
 }
 
 interface CompletedBuildRow {
@@ -51,6 +59,14 @@ interface CompletedResearchRow {
 }
 
 interface CompletedHospitalRow {
+  queue_id: string;
+  city_id: string;
+  player_id: string;
+  unit_slug: string;
+  count: number;
+}
+
+interface CompletedTrainingRow {
   queue_id: string;
   city_id: string;
   player_id: string;
@@ -207,6 +223,50 @@ export class QueueAdvanceService {
       });
     }
 
-    return { buildComplete, researchComplete, hospitalComplete };
+    // ── Training queue ───────────────────────────────────────────────────────
+
+    // Step 10: Decrement all active training timers
+    await em.query(
+      `UPDATE training_queue SET ticks_remaining = ticks_remaining - 1 WHERE status = 'in_progress'`,
+    );
+
+    // Step 11: Collect completed training items
+    const completedTraining = await em.query<CompletedTrainingRow[]>(`
+      SELECT
+        tq.id        AS queue_id,
+        tq.city_id,
+        c.player_id,
+        ut.slug      AS unit_slug,
+        tq.count
+      FROM training_queue tq
+      JOIN cities c      ON c.id  = tq.city_id
+      JOIN unit_types ut ON ut.id = tq.unit_type_id
+      WHERE tq.ticks_remaining <= 0 AND tq.status = 'in_progress'
+    `);
+
+    // Step 12: Apply completions — credit trained units to garrison
+    const trainingComplete: TrainingCompleteEvent[] = [];
+    for (const item of completedTraining) {
+      await em.query(
+        `UPDATE armies
+         SET ${item.unit_slug} = ${item.unit_slug} + $1
+         WHERE city_id = $2`,
+        [item.count, item.city_id],
+      );
+
+      await em.query(
+        `UPDATE training_queue SET status = 'completed', completed_at = now() WHERE id = $1`,
+        [item.queue_id],
+      );
+
+      trainingComplete.push({
+        playerId: item.player_id,
+        cityId: item.city_id,
+        unitSlug: item.unit_slug,
+        count: item.count,
+      });
+    }
+
+    return { buildComplete, researchComplete, hospitalComplete, trainingComplete };
   }
 }

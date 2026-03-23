@@ -314,6 +314,89 @@ export class QueueService {
     };
   }
 
+  async cancelResearch(playerId: string, queueId: string) {
+    const result = await this.dataSource.transaction('SERIALIZABLE', async (em) => {
+      const rows = await em.query<
+        Array<{
+          id: string;
+          status: string;
+          ticks_remaining: number;
+          ticks_total: number;
+          cost_food: string;
+          cost_wood: string;
+          cost_stone: string;
+          cost_iron: string;
+          cost_gold: string;
+          city_id: string | null;
+        }>
+      >(
+        `SELECT id, status, ticks_remaining, ticks_total,
+                cost_food, cost_wood, cost_stone, cost_iron, cost_gold, city_id
+         FROM research_queue
+         WHERE id = $1 AND player_id = $2
+         FOR UPDATE`,
+        [queueId, playerId],
+      );
+
+      if (!rows.length) throw new NotFoundException('Queue item not found');
+      const item = rows[0];
+
+      if (item.status !== 'in_progress') {
+        throw new BadRequestException({
+          message: 'Queue item is not in progress',
+          errorCode: 'queue/not-in-progress',
+        });
+      }
+
+      if (!item.city_id) {
+        throw new BadRequestException({
+          message: 'Cannot refund: origin city unknown',
+          errorCode: 'queue/origin-city-unknown',
+        });
+      }
+
+      const refundFood = calcRefund(item.ticks_remaining, item.ticks_total, Number(item.cost_food));
+      const refundWood = calcRefund(item.ticks_remaining, item.ticks_total, Number(item.cost_wood));
+      const refundStone = calcRefund(
+        item.ticks_remaining,
+        item.ticks_total,
+        Number(item.cost_stone),
+      );
+      const refundIron = calcRefund(item.ticks_remaining, item.ticks_total, Number(item.cost_iron));
+      const refundGold = calcRefund(item.ticks_remaining, item.ticks_total, Number(item.cost_gold));
+
+      await em.query(
+        `UPDATE resource_ledgers
+         SET food  = food  + $1,
+             wood  = wood  + $2,
+             stone = stone + $3,
+             iron  = iron  + $4,
+             gold  = gold  + $5
+         WHERE city_id = $6`,
+        [refundFood, refundWood, refundStone, refundIron, refundGold, item.city_id],
+      );
+
+      const now = new Date().toISOString();
+      await em.query(
+        `UPDATE research_queue SET status = 'cancelled', completed_at = now() WHERE id = $1`,
+        [queueId],
+      );
+
+      return { refundFood, refundWood, refundStone, refundIron, refundGold, now };
+    });
+
+    return {
+      refunded: {
+        food: result.refundFood / 100,
+        wood: result.refundWood / 100,
+        stone: result.refundStone / 100,
+        iron: result.refundIron / 100,
+        gold: result.refundGold / 100,
+      },
+      cancelledAt: result.now,
+    };
+  }
+
   // ── Research Queue ─────────────────────────────────────────────────────────
 
   async enqueueResearch(playerId: string, cityId: string, researchTypeSlug: string) {
@@ -380,12 +463,13 @@ export class QueueService {
 
         const rows = await em.query<Array<{ id: string }>>(
           `INSERT INTO research_queue
-             (player_id, research_type_id, target_level, ticks_total, ticks_remaining,
+             (player_id, city_id, research_type_id, target_level, ticks_total, ticks_remaining,
               cost_food, cost_wood, cost_stone, cost_iron, cost_gold, status)
-           VALUES ($1, $2, $3, $4, $4, $5, $6, $7, $8, $9, 'in_progress')
+           VALUES ($1, $2, $3, $4, $5, $5, $6, $7, $8, $9, $10, 'in_progress')
            RETURNING id`,
           [
             playerId,
+            cityId,
             rt.id,
             targetLevel,
             ticksTotal,

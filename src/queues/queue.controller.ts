@@ -67,6 +67,16 @@ export class QueueController {
     return this.queueService.enqueueResearch(player.sub, cityId, dto.researchTypeSlug);
   }
 
+  @Delete(':cityId/research/:queueId')
+  @ApiOperation({ summary: 'Cancel an active research order and receive a partial refund' })
+  cancelResearch(
+    @Param('cityId', ParseUUIDPipe) cityId: string,
+    @Param('queueId', ParseUUIDPipe) queueId: string,
+    @CurrentPlayer() player: JwtPayload,
+  ) {
+    return this.queueService.cancelResearch(player.sub, queueId);
+  }
+
   // ── Hospital endpoints ────────────────────────────────────────────────────
 
   @Get(':cityId/hospital')
