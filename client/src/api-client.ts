@@ -2,6 +2,7 @@ import { ApiError, NetworkError, ServerError } from './types/errors';
 import type {
   BattleListResponse,
   BattleReport,
+  BuildingInfo,
   CancelResult,
   CellDetail,
   CityDetail,
@@ -133,7 +134,7 @@ export class ApiClient {
   }
 
   getCities(): Promise<CityListItem[]> {
-    return this.request<CityListItem[]>('GET', '/v1/players/me/cities');
+    return this.request<CityListItem[]>('GET', '/v1/cities');
   }
 
   getCity(cityId: string): Promise<CityDetail> {
@@ -153,27 +154,31 @@ export class ApiClient {
   }
 
   enqueueBuild(cityId: string, buildingTypeSlug: string): Promise<QueueItem> {
-    return this.request<QueueItem>('POST', `/v1/cities/${cityId}/queue/build`, {
-      buildingType: buildingTypeSlug,
+    return this.request<QueueItem>('POST', `/v1/cities/${cityId}/build`, {
+      buildingTypeSlug,
     });
   }
 
   cancelBuild(cityId: string, queueId: string): Promise<CancelResult> {
-    return this.request<CancelResult>('DELETE', `/v1/cities/${cityId}/queue/build/${queueId}`);
+    return this.request<CancelResult>('DELETE', `/v1/cities/${cityId}/build/${queueId}`);
   }
 
   enqueueResearch(cityId: string, researchTypeSlug: string): Promise<QueueItem> {
-    return this.request<QueueItem>('POST', `/v1/cities/${cityId}/queue/research`, {
-      researchType: researchTypeSlug,
+    return this.request<QueueItem>('POST', `/v1/cities/${cityId}/research`, {
+      researchTypeSlug,
     });
   }
 
   cancelResearch(cityId: string, queueId: string): Promise<CancelResult> {
-    return this.request<CancelResult>('DELETE', `/v1/cities/${cityId}/queue/research/${queueId}`);
+    return this.request<CancelResult>('DELETE', `/v1/cities/${cityId}/research/${queueId}`);
   }
 
   getResearchLevels(): Promise<ResearchLevelItem[]> {
-    return this.request<ResearchLevelItem[]>('GET', '/v1/research');
+    return this.request<ResearchLevelItem[]>('GET', '/v1/players/me/research');
+  }
+
+  getBuildings(cityId: string): Promise<BuildingInfo[]> {
+    return this.request<BuildingInfo[]>('GET', `/v1/cities/${cityId}/buildings`);
   }
 
   // -------------------------------------------------------------------------
@@ -181,16 +186,16 @@ export class ApiClient {
   // -------------------------------------------------------------------------
 
   getMapView(x1: number, y1: number, x2: number, y2: number): Promise<CellDetail[]> {
-    return this.request<CellDetail[]>('GET', `/v1/map?x1=${x1}&y1=${y1}&x2=${x2}&y2=${y2}`);
+    return this.request<CellDetail[]>('GET', `/v1/map/view?x1=${x1}&y1=${y1}&x2=${x2}&y2=${y2}`);
   }
 
   getCell(x: number, y: number): Promise<CellDetail> {
-    return this.request<CellDetail>('GET', `/v1/map/${x}/${y}`);
+    return this.request<CellDetail>('GET', `/v1/map/cell/${x}/${y}`);
   }
 
   searchMap(cx: number, cy: number, terrain?: string): Promise<MapSearchResult> {
-    const qs = terrain !== undefined ? `?terrain=${encodeURIComponent(terrain)}` : '';
-    return this.request<MapSearchResult>('GET', `/v1/map/search/${cx}/${cy}${qs}`);
+    const terrainParam = terrain !== undefined ? `&terrain=${encodeURIComponent(terrain)}` : '';
+    return this.request<MapSearchResult>('GET', `/v1/map/search?cx=${cx}&cy=${cy}${terrainParam}`);
   }
 
   // -------------------------------------------------------------------------
@@ -208,7 +213,7 @@ export class ApiClient {
     units: Record<string, number>,
     autoRetreat: boolean,
   ): Promise<MarchDetail> {
-    return this.request<MarchDetail>('POST', `/v1/cities/${cityId}/marches`, {
+    return this.request<MarchDetail>('POST', `/v1/cities/${cityId}/march`, {
       targetX,
       targetY,
       units,

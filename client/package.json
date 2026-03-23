@@ -4,13 +4,19 @@
   "description": "Headless scripting client for Legacy Age API",
   "private": true,
   "scripts": {
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "status": "ts-node src/scripts/status.ts",
+    "farm-rush": "ts-node src/scripts/farm-rush.ts",
+    "scout-map": "ts-node src/scripts/scout-map.ts",
+    "auto-battle": "ts-node src/scripts/auto-battle.ts",
+    "queue-bot": "ts-node src/scripts/queue-bot.ts"
   },
   "dependencies": {
     "dotenv": "^16.4.5"
   },
   "devDependencies": {
     "@types/node": "^20.14.0",
+    "ts-node": "^10.9.2",
     "typescript": "^5.4.5"
   },
   "engines": {

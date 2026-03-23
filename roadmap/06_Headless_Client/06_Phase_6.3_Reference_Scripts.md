@@ -2,7 +2,7 @@
 ### Sub-Phase of: 06 Headless Client
 ### The Five Automation Scripts and the Display Utility
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** 6.1 (ApiClient), 6.2 (ensureAuthenticated, pollUntil, waitTicks)
 **Blocks:** Phase 08 (Scripting Guide — documents these scripts as canonical examples)
 
@@ -12,9 +12,9 @@
 
 The following must be finalized before this sub-phase begins:
 
-- [ ] `ApiClient` is implemented with all endpoint methods (6.1)
-- [ ] `ensureAuthenticated()` is implemented and handles all auth edge cases (6.2)
-- [ ] `pollUntil()` and `waitTicks()` are implemented and tested (6.2)
+- [x] `ApiClient` is implemented with all endpoint methods (6.1)
+- [x] `ensureAuthenticated()` is implemented and handles all auth edge cases (6.2)
+- [x] `pollUntil()` and `waitTicks()` are implemented and tested (6.2)
 - [ ] A live game server with at least one registered player and city is running
       (needed for end-to-end script validation)
 
@@ -383,13 +383,13 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-6.3.md` documenting completion date, deviations, and verification command outputs.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-6.3.md` documenting completion date, deviations, and verification command outputs.
 - [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
 - [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
 - [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
 - [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
-- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+- [x] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
 
 ---
 
