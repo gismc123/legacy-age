@@ -1,0 +1,37 @@
+meta {
+  name: Send March
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{SERVER_URL}}/v1/cities/{{CITY_ID}}/march
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+  Idempotency-Key: generate-a-uuid-here
+}
+
+body:json {
+  {
+    "targetX": 410,
+    "targetY": 410,
+    "units": {
+      "archer": 50,
+      "cavalry": 10
+    },
+    "autoRetreat": true
+  }
+}
+
+docs {
+  Send an army on a march to target coordinates.
+  autoRetreat: army retreats if HP falls below 10% of starting total.
+  Returns marchId and ticksTotal — use marchId with "Get March Status".
+  Replace Idempotency-Key with a fresh UUID for each new march.
+
+  Unit slugs: militia, swordsman, pikeman, cavalry, archer, crossbow, catapult
+}

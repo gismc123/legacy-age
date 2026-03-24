@@ -1,0 +1,20 @@
+meta {
+  name: Cancel Research
+  type: http
+  seq: 5
+}
+
+delete {
+  url: {{SERVER_URL}}/v1/cities/{{CITY_ID}}/research/queue-item-id-here
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+}
+
+docs {
+  Cancel an active research order and receive a proportional resource refund.
+  Replace "queue-item-id-here" in the URL with the queueItemId from "Start Research".
+}

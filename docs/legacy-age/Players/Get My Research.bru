@@ -1,0 +1,19 @@
+meta {
+  name: Get My Research
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{SERVER_URL}}/v1/players/me/research
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+}
+
+docs {
+  Get all research type levels for the authenticated player.
+}

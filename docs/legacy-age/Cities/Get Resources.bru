@@ -1,0 +1,20 @@
+meta {
+  name: Get Resources
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{SERVER_URL}}/v1/cities/{{CITY_ID}}/resources
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+}
+
+docs {
+  Get current resource balances and per-tick production rates for a city.
+  Response includes: balances (food/wood/stone/iron/gold) and perTick production.
+}

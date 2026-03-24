@@ -1,0 +1,22 @@
+meta {
+  name: Refresh Token
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{SERVER_URL}}/v1/auth/refresh
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refreshToken": "paste-refresh-token-here"
+  }
+}
+
+docs {
+  Rotate the JWT pair using a valid refresh token.
+  Update the TOKEN environment variable with the new accessToken after running.
+}

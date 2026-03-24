@@ -1,0 +1,24 @@
+meta {
+  name: Register Player
+  type: http
+  seq: 1
+}
+
+post {
+  url: {{SERVER_URL}}/v1/players
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "username": "newplayer",
+    "email": "newplayer@example.com",
+    "password": "securepassword"
+  }
+}
+
+docs {
+  Register a new player account.
+  The response includes the starter city ID — copy it into the CITY_ID environment variable.
+}

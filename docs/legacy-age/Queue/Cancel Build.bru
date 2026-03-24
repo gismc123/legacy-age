@@ -1,0 +1,20 @@
+meta {
+  name: Cancel Build
+  type: http
+  seq: 3
+}
+
+delete {
+  url: {{SERVER_URL}}/v1/cities/{{CITY_ID}}/build/queue-item-id-here
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+}
+
+docs {
+  Cancel an active build order and receive a proportional resource refund.
+  Replace "queue-item-id-here" in the URL with the queueItemId from "Start Build".
+}

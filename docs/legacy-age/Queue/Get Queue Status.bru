@@ -1,0 +1,20 @@
+meta {
+  name: Get Queue Status
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{SERVER_URL}}/v1/cities/{{CITY_ID}}/queue
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+}
+
+docs {
+  Get the active build and research queue status for a city.
+  Returns { build: {...} | null, research: {...} | null } with ticksRemaining for each.
+}

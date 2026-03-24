@@ -1,0 +1,19 @@
+meta {
+  name: Get City Detail
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{SERVER_URL}}/v1/cities/{{CITY_ID}}
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+}
+
+docs {
+  Get a single city by ID (must belong to the authenticated player).
+}

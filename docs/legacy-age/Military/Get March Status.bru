@@ -1,0 +1,21 @@
+meta {
+  name: Get March Status
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{SERVER_URL}}/v1/marches/march-id-here
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+}
+
+docs {
+  Get a single march by ID.
+  Replace "march-id-here" in the URL with the marchId from "Send March".
+  When phase = "completed", the battleId field is populated — use it with "Get Battle Report".
+}

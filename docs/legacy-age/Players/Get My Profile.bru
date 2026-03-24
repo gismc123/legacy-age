@@ -1,0 +1,19 @@
+meta {
+  name: Get My Profile
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{SERVER_URL}}/v1/players/me
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+}
+
+docs {
+  Get the authenticated player's profile (id, username, email, created_at).
+}

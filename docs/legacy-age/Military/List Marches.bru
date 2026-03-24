@@ -1,0 +1,20 @@
+meta {
+  name: List Marches
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{SERVER_URL}}/v1/cities/{{CITY_ID}}/marches
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+}
+
+docs {
+  List all active marches from a city (excludes completed marches).
+  Returns phase (outbound | returning) and ticksRemaining for each.
+}

@@ -1,0 +1,21 @@
+meta {
+  name: View Viewport
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{SERVER_URL}}/v1/map/view?x1=395&y1=395&x2=405&y2=405
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+}
+
+docs {
+  View all cells in a bounding box.
+  Params: x1, y1 (top-left corner), x2, y2 (bottom-right corner). All must be 0–799.
+  Returns terrain, isBuildable, occupant, and barbarianCamp for each cell.
+}

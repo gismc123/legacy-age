@@ -1,0 +1,20 @@
+meta {
+  name: List My Cities
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{SERVER_URL}}/v1/cities
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+}
+
+docs {
+  List all cities owned by the authenticated player.
+  Copy a city id into the CITY_ID environment variable.
+}

@@ -1,0 +1,22 @@
+meta {
+  name: Logout
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{SERVER_URL}}/v1/auth/logout
+  body: json
+  auth: none
+}
+
+body:json {
+  {
+    "refreshToken": "paste-refresh-token-here"
+  }
+}
+
+docs {
+  Revoke a refresh token and invalidate the session.
+  Returns 204 No Content on success.
+}

@@ -1,0 +1,23 @@
+meta {
+  name: Search Empty Cell
+  type: http
+  seq: 3
+}
+
+get {
+  url: {{SERVER_URL}}/v1/map/search?cx=400&cy=400&terrain=ruins
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+}
+
+docs {
+  Find the nearest cell matching a terrain type, searching outward from (cx, cy).
+  Params:
+    cx, cy  — centre point of the search
+    terrain — optional filter: plains, forest, hills, mountains, fertile, lake, ruins
+  Returns the nearest matching cell with its coordinates and distance.
+}

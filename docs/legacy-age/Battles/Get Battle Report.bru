@@ -1,0 +1,21 @@
+meta {
+  name: Get Battle Report
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{SERVER_URL}}/v1/battles/battle-id-here
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+}
+
+docs {
+  Get full battle report by ID including round-by-round combat log.
+  Replace "battle-id-here" in the URL with the battleId from "Get March Status" or "List City Battles".
+  Response includes: outcome, roundsFought, loot, casualties per side, and full round log.
+}

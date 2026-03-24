@@ -742,3 +742,29 @@ note appended to this file.*
 - **Hospital endpoints are not in the Phase 8.1 audit table but are fully annotated.** `GET/POST/DELETE /v1/cities/:cityId/hospital` live in `queue.controller.ts` and have complete Swagger coverage including response DTOs.
 
 - **`GET /health` is excluded from Swagger UI** via `@ApiExcludeController()` on `HealthController`. This is intentional — health checks are infrastructure-level, not API-level.
+
+### Phase 8.2 — 2026-03-24
+
+**Player-facing documentation.** No code changes. The following details are recorded for future authors:
+
+- **`docs/installation.md` is the canonical setup reference.** The scripting guide (Phase 8.3) must reference this file for installation steps, not duplicate them.
+
+- **`make migrate` requires Node.js 20+ on the host machine.** It runs `npx typeorm-ts-node-commonjs` locally (not in Docker). The roadmap spec said "Node.js not required", but this is incorrect for the migration step. The installation guide documents Node.js as a prerequisite.
+
+- **JWT keys are stored inline in `.env`, not as files.** `JWT_PRIVATE_KEY` and `JWT_PUBLIC_KEY` hold the full RSA PEM content with `\n`-escaped newlines. They are generated with `openssl genpkey` and converted with `awk`. There is no `keys/` directory.
+
+- **`make seed` is an alias for `make migrate`.** All seed data (terrain, buildings, units, research, barbarian camps) is applied through the TypeORM migration chain. Running either command is equivalent.
+
+- **All game balance tables in `how-to-play.md` are derived from migration files.** If any migration changes production rates, build costs, unit stats, or terrain bonuses, `docs/how-to-play.md` must be updated to match.
+
+### Phase 8.3 — 2026-03-24
+
+**API scripting documentation and Bruno collection.** No code changes. The following details are recorded for future authors:
+
+- **Bruno collection is a directory, not a single file.** The roadmap spec named the deliverable `docs/legacy-age.bru` (a single file), but Bruno's on-disk format is a directory of `.bru` files (one per request). The collection lives at `docs/legacy-age/` and is compatible with Bruno's "Open Collection" and "Run Collection" features.
+
+- **`docs/api-reference.md` is a manually maintained index.** Swagger (`docs/openapi.json`) is the authoritative spec. Any PR that adds or modifies an endpoint must update `api-reference.md` accordingly.
+
+- **`docs/scripting-guide.md` is the canonical scripting reference.** It covers the complete auth flow, all rate limits, idempotency key usage, pagination, and three ready-to-copy automation patterns. It does not duplicate installation steps — it references `docs/installation.md`.
+
+- **Phase 08 and v1.0 documentation are complete.** All 8 phases are done. The project is at v1.0 release candidate state. Phase 09 (application-layer Ruins city placement guard) remains a known deferred item.

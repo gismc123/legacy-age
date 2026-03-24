@@ -1,0 +1,21 @@
+meta {
+  name: Cell Detail
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{SERVER_URL}}/v1/map/cell/400/400
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+}
+
+docs {
+  Get single cell detail by coordinate.
+  Replace 400/400 in the URL with the desired x/y coordinates (0–799).
+  Returns terrain, occupant (if any), and barbarianCamp (if any).
+}

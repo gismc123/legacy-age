@@ -1,0 +1,20 @@
+meta {
+  name: Get Garrison
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{SERVER_URL}}/v1/cities/{{CITY_ID}}/army
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+}
+
+docs {
+  Get the garrison composition for a city.
+  Returns counts for all 7 unit types: militia, swordsman, pikeman, cavalry, archer, crossbow, catapult.
+}

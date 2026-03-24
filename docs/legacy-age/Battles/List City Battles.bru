@@ -1,0 +1,23 @@
+meta {
+  name: List City Battles
+  type: http
+  seq: 1
+}
+
+get {
+  url: {{SERVER_URL}}/v1/cities/{{CITY_ID}}/battles?page=1&limit=20
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+}
+
+docs {
+  Paginated battle history for a city (as attacker or defender).
+  Query params:
+    outcome — optional filter: attacker_victory, defender_victory, retreat, draw
+    page    — page number (default 1)
+    limit   — results per page (default 20, max 100)
+}

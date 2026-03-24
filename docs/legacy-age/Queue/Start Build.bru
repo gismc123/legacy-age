@@ -1,0 +1,31 @@
+meta {
+  name: Start Build
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{SERVER_URL}}/v1/cities/{{CITY_ID}}/build
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{TOKEN}}
+  Idempotency-Key: generate-a-uuid-here
+}
+
+body:json {
+  {
+    "buildingTypeSlug": "farm"
+  }
+}
+
+docs {
+  Enqueue a building upgrade and deduct the resource cost.
+  Returns the queue item with ticksTotal — sleep this many seconds before polling again.
+  Replace Idempotency-Key with a fresh UUID for each new request (safe to retry with same key).
+
+  Common buildingTypeSlug values: farm, sawmill, quarry, iron_mine, warehouse, barracks, stable,
+  archery_range, academy, wall, hospital, marketplace.
+}
