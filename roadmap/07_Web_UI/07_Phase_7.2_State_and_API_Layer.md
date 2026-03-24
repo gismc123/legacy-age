@@ -12,11 +12,11 @@
 
 The following must be finalized before this sub-phase begins:
 
-- [ ] `web/` project structure is established (7.1)
-- [ ] All dependencies are installed: Zustand, TanStack Query, Socket.IO client
-- [ ] `api/client.ts` file exists (even if empty — this sub-phase fills it)
-- [ ] The auth store shell exists in `store/auth.store.ts`
-- [ ] The game server is running with all Phase 02–05 APIs active
+- [x] `web/` project structure is established (7.1)
+- [x] All dependencies are installed: Zustand, TanStack Query, Socket.IO client
+- [x] `api/client.ts` file exists (even if empty — this sub-phase fills it)
+- [x] The auth store shell exists in `store/auth.store.ts`
+- [x] The game server is running with all Phase 02–05 APIs active
 
 ---
 
@@ -397,21 +397,24 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-7.2.md` documenting completion date, deviations, and verification command outputs.
-- [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
-- [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
-- [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
-- [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
-- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-7.2.md` documenting completion date, deviations, and verification command outputs.
+- [x] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
+- [x] **Environment Audit:** No new required env vars. `VITE_API_URL` is optional (defaults to same-origin empty string); documented in `web/.env.development`.
+- [x] **OpenAPI/Swagger Verification:** Phase 7.2 is purely frontend — no new server endpoints or DTOs were added. Existing Swagger annotations are unaffected.
+- [x] **Seed & Migration Integrity:** Phase 7.2 is purely frontend — no new migrations or seed data required.
+- [x] **Generate Handover Summary:** Included in `roadmap/completion_logs/phase-7.2.md`.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
 
 ---
 
-### Handover Summary Template (for next AI session)
-> **Current State:** [Briefly describe what was just built]
-> **Blockers Resolved:** [List any major bugs or architectural hurdles cleared]
-> **New Context Keys:** [List new .env variables or Master Context entries to note]
-> **Next Immediate Step:** [The very first action item for the next phase]
+### Handover Summary (for next AI session)
+> **Current State:** Phase 7.2 complete. `web/src/store/auth.store.ts` and `game.store.ts` are fully specified. All TanStack Query hooks live in `src/hooks/api.hooks.ts`. Socket.IO is managed by `useGameSocket` (called from `AppLayout`). `npm run type-check` exits 0.
+>
+> **Blockers Resolved:** Root ESLint config now ignores `web/**`; lint-staged scoped to `src/**/*.ts` so the NestJS ESLint config no longer runs against React files. `vite-env.d.ts` added so `import.meta.env` is typed.
+>
+> **New Context Keys:** `setTokens` is positional `(accessToken, refreshToken, username)`. `wsConnected: boolean` replaces `socketStatus` string enum. Auth persists to `localStorage` (key: `legacy-auth`). `VITE_API_URL` env var is optional (defaults to same-origin).
+>
+> **Next Immediate Step:** Phase 7.3 — implement all page components (DashboardPage, QueuePage, MapPage, ArmyPage, BattlesPage, BattleReportPage) consuming the hooks defined in `src/hooks/api.hooks.ts`.
 
 ---
 
