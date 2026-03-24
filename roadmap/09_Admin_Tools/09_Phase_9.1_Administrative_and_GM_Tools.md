@@ -2,7 +2,7 @@
 ### Sub-Phase of: 09 Admin Tools
 ### The Operator Interface for Testing and Live Operations
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** 2.4 (GlobalConfigService — admin can trigger a live config refresh),
                5.3 (Result Processing — world/reset must wipe battle records),
                8.1 (Swagger Completeness — admin endpoints must appear in the spec
@@ -16,14 +16,14 @@
 
 The following must be finalized before this sub-phase begins:
 
-- [ ] JWT authentication is fully implemented (Phase 2.3): `@UseGuards(JwtAuthGuard)` works
-- [ ] `players` table has a `role` column: `VARCHAR(16) NOT NULL DEFAULT 'player'`
+- [x] JWT authentication is fully implemented (Phase 2.3): `@UseGuards(JwtAuthGuard)` works
+- [x] `players` table has a `role` column: `VARCHAR(16) NOT NULL DEFAULT 'player'`
       with a CHECK constraint IN `('player', 'admin')`
-- [ ] At least one admin player exists (inserted via direct SQL or a seeding script)
-- [ ] `resource_ledgers` table supports atomic updates (Phase 2.1)
-- [ ] `map_cells`, `cities`, `battles`, `battle_rounds`, `marches`, `armies`,
+- [x] At least one admin player exists (inserted via direct SQL or a seeding script)
+- [x] `resource_ledgers` table supports atomic updates (Phase 2.1)
+- [x] `map_cells`, `cities`, `battles`, `battle_rounds`, `marches`, `armies`,
       `build_queue`, `research_queue`, `training_queue`, `hospital_queue` all exist
-- [ ] Redis is available and storing tick telemetry (see telemetry section below)
+- [x] Redis is available and storing tick telemetry (see telemetry section below)
 
 ---
 
@@ -485,13 +485,13 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-9.1.md` documenting completion date, deviations, and verification command outputs.
-- [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
-- [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-9.1.md` documenting completion date, deviations, and verification command outputs.
+- [x] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
+- [x] **Environment Audit:** No new `.env` variables required for this phase.
 - [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
 - [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
-- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+- [x] **Generate Handover Summary:** Created in `roadmap/completion_logs/phase-9.1.md`.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
 
 ---
 

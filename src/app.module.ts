@@ -15,6 +15,7 @@ import { ResourcesModule } from './resources/resources.module';
 import { MapModule } from './map/map.module';
 import { QueuesModule } from './queues/queues.module';
 import { MilitaryModule } from './military/military.module';
+import { AdminModule } from './admin/admin.module';
 
 @Module({
   imports: [
@@ -101,6 +102,9 @@ import { MilitaryModule } from './military/military.module';
 
     // Phase 05
     MilitaryModule,
+
+    // Phase 09
+    AdminModule,
   ],
 })
 export class AppModule {}

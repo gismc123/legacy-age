@@ -1,0 +1,44 @@
+meta {
+  name: Set Resources
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{SERVER_URL}}/v1/admin/players/{{PLAYER_ID}}/resources
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{ADMIN_TOKEN}}
+}
+
+body:json {
+  {
+    "city_id": "{{CITY_ID}}",
+    "operation": "set",
+    "resources": {
+      "food": 100000,
+      "wood": 50000,
+      "stone": 25000,
+      "iron": 10000,
+      "gold": 5000
+    }
+  }
+}
+
+docs {
+  God-mode resource adjustment for a player city.
+
+  operation:
+    "set"      — replace balances with the given values
+    "add"      — add to existing balances
+    "subtract" — subtract from existing balances (returns 400 if result < 0)
+
+  resources: partial — omit any resource that should not be changed.
+  Values are in human-readable units (100000 = 100,000.00 food).
+
+  Requires PLAYER_ID (player UUID) and CITY_ID (city UUID belonging to that player).
+  Use "List Players" to find player IDs, then GET /v1/cities to find city IDs.
+}

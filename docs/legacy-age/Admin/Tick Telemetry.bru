@@ -1,0 +1,31 @@
+meta {
+  name: Tick Telemetry
+  type: http
+  seq: 4
+}
+
+get {
+  url: {{SERVER_URL}}/v1/admin/telemetry/ticks
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{ADMIN_TOKEN}}
+}
+
+docs {
+  Returns performance statistics for the last ≤100 game ticks.
+
+  Fields:
+    sample_size      — number of ticks recorded (capped at 100)
+    avg_ms           — average tick execution time
+    min_ms / max_ms  — fastest and slowest tick
+    p95_ms           — 95th percentile execution time
+    warn_threshold_ms   — configured warning threshold (default 500ms)
+    alert_threshold_ms  — configured alert threshold (default 900ms)
+    over_warn_count  — ticks that exceeded the warning threshold
+    over_alert_count — ticks that exceeded the alert threshold (investigate if > 0)
+
+  Returns null stats when no ticks have been recorded yet (fresh server).
+}

@@ -505,40 +505,201 @@ All mutation endpoints accept an optional `Idempotency-Key` header.
 
 ## Admin
 
-> Admin endpoints have no authentication requirement in the current build.
-> Do not expose the admin routes on a public-facing server.
+> All admin endpoints require a JWT issued to a player with `role = 'admin'`.
+> Admin players cannot be created through the API — use direct database access:
+> `UPDATE players SET role = 'admin' WHERE username = 'your_username';`
+>
+> HTTP 401 — missing or invalid JWT.
+> HTTP 403 — valid JWT but `role ≠ 'admin'`.
 
 | Method | Path | Auth | Description |
 |---|---|---|---|
-| GET | `/v1/admin/config` | No | List all game config values (from in-memory cache) |
-| GET | `/v1/admin/config/refresh` | No | Force-refresh the in-memory config cache from the database |
-| PATCH | `/v1/admin/config/{key}` | No | Update a single game config value |
-| POST | `/v1/admin/world/generate` | No | Generate the world map (one-time, idempotent) |
+| GET | `/v1/admin/config` | Admin JWT | List all game config values (from in-memory cache) |
+| GET | `/v1/admin/config/refresh` | Admin JWT | Force-refresh the in-memory config cache from the database |
+| PATCH | `/v1/admin/config/{key}` | Admin JWT | Update a single game config value and refresh cache |
+| POST | `/v1/admin/world/generate` | Admin JWT | Generate the world map (one-time, idempotent) |
+| POST | `/v1/admin/world/reset` | Admin JWT | Wipe all player data (irreversible — requires confirmation string) |
+| POST | `/v1/admin/players/{id}/resources` | Admin JWT | Set, add, or subtract city resource balances |
+| GET | `/v1/admin/telemetry/ticks` | Admin JWT | Tick execution time statistics (last 100 ticks) |
+| GET | `/v1/admin/telemetry/map` | Admin JWT | Map generation stats (cell count by terrain type) |
+| GET | `/v1/admin/players` | Admin JWT | Paginated player list with city counts |
+
+---
 
 ### GET /v1/admin/config
 
-**Response `data`:** Key-value map of all game config entries.
+**Response `data`:** Key-value map of all game config entries from the in-memory cache.
+
+```json
+{
+  "economy.prod_scale_factor": 1,
+  "tick.warn_threshold_ms": 500,
+  "tick.alert_threshold_ms": 900
+}
+```
+
+---
+
+### GET /v1/admin/config/refresh
+
+**Response `data`:**
+```json
+{ "refreshed": true, "keys": 15, "elapsed_ms": 3, "config": { ... } }
+```
 
 ---
 
 ### PATCH /v1/admin/config/{key}
 
-**Path params:** `key` — config key name
+**Path params:** `key` — exact config key name (e.g. `tick.warn_threshold_ms`)
 
 **Request body:**
 ```json
-{ "value": "new_value" }
+{ "value": 600 }
 ```
 
-**Response `data`:** Updated config entry.
+The value's JSON type must match the existing entry (number stays number, etc.).
+
+**Response `data`:** `{ "tick.warn_threshold_ms": 600 }`
+
+**Errors:** `404` key not found, `422` type mismatch
 
 ---
 
 ### POST /v1/admin/world/generate
 
-**Response:** `200` world generated (or already exists — idempotent).
+Idempotent — safe to call multiple times. If the map already exists, returns
+`{ "skipped": true }` without modifying data.
+
+**Response:** `200` — world generated or already exists.
+
+---
+
+### POST /v1/admin/world/reset
+
+**Destructive and irreversible.** Truncates all player data in a SERIALIZABLE
+transaction. The game clock continues running. Reference data (terrain, unit
+types, building types) is not affected.
+
+**Request body:**
+```json
+{ "confirm": "RESET_WORLD_PERMANENTLY" }
+```
+
+Any other value for `confirm` returns HTTP 400 without touching any table.
+
+**Response `data`:**
+```json
+{
+  "reset_completed_at": "2026-03-24T12:00:00.000Z",
+  "tables_truncated": ["hospital_queue", "training_queue", "...", "players"],
+  "map_cells_released": 640000
+}
+```
+
+**Errors:** `400` confirmation string missing or incorrect
+
+---
+
+### POST /v1/admin/players/{id}/resources
+
+**Path params:** `id` — player UUID
+
+**Request body:**
+```json
+{
+  "city_id": "uuid",
+  "operation": "set",
+  "resources": {
+    "food": 100000,
+    "wood": 50000,
+    "stone": 25000,
+    "iron": 10000,
+    "gold": 5000
+  }
+}
+```
+
+| Field | Values | Notes |
+|---|---|---|
+| `operation` | `set`, `add`, `subtract` | `set` replaces; `add`/`subtract` adjusts |
+| `resources` | Partial object | Omit resources that should not change |
+
+Resource values are in human-readable units (100000 = 100,000.00). Fixed-point
+conversion (×100) is applied automatically before writing to the database.
+
+**Response `data`:**
+```json
+{
+  "city_id": "uuid",
+  "operation": "set",
+  "balances_after": { "food": 100000, "wood": 50000, "stone": 25000, "iron": 10000, "gold": 5000 }
+}
+```
+
+**Errors:** `400` subtract would go negative, `404` city not found for player
+
+---
+
+### GET /v1/admin/telemetry/ticks
+
+Returns statistics over the last ≤100 tick durations stored in Redis.
+Written by the tick worker after each successful commit.
+
+**Response `data`:**
+```json
+{
+  "sample_size": 100,
+  "avg_ms": 43.72,
+  "min_ms": 28,
+  "max_ms": 387,
+  "p95_ms": 91,
+  "warn_threshold_ms": 500,
+  "alert_threshold_ms": 900,
+  "over_warn_count": 0,
+  "over_alert_count": 0
+}
+```
+
+`over_alert_count > 0` means the server is approaching the 1-second tick window.
+Returns `null` stats when no ticks have been recorded yet.
+
+---
+
+### GET /v1/admin/telemetry/map
+
+**Response `data`:**
+```json
+{
+  "total_cells": 640000,
+  "by_terrain": [
+    { "name": "Plains", "slug": "plains", "count": 256000 },
+    { "name": "Forest", "slug": "forest", "count": 128000 }
+  ]
+}
+```
+
+---
+
+### GET /v1/admin/players
+
+**Query params:** `limit` (default 50, max 200), `offset` (default 0)
+
+**Response `data`:**
+```json
+{
+  "total": 5,
+  "limit": 50,
+  "offset": 0,
+  "players": [
+    { "id": "uuid", "username": "string", "email": "string", "role": "player",
+      "createdAt": "ISO-8601", "cityCount": 1, "lastSeen": "ISO-8601 | null" }
+  ]
+}
+```
 
 ---
 
 *For interactive exploration import [`docs/legacy-age/`](legacy-age/) into Bruno.
-For scripting examples see [`docs/scripting-guide.md`](scripting-guide.md).*
+For scripting examples see [`docs/scripting-guide.md`](scripting-guide.md).
+For the complete OpenAPI spec see the Swagger UI at `http://localhost:1020/api`.*

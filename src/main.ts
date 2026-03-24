@@ -69,6 +69,11 @@ async function bootstrap() {
     .addTag('queues', 'Task queue inspection and cancellation')
     .addTag('military', 'Troops, marches, and combat reports')
     .addTag('battles', 'Battle logs and replay data')
+    .addTag(
+      'Admin',
+      "All endpoints in this group require a JWT issued to a player with `role = 'admin'`. " +
+        'Admin players cannot be created through the API — database-level access is required.',
+    )
     .build();
 
   const document = SwaggerModule.createDocument(app, swaggerConfig);

@@ -1,0 +1,28 @@
+meta {
+  name: Get Config
+  type: http
+  seq: 7
+}
+
+get {
+  url: {{SERVER_URL}}/v1/admin/config
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{ADMIN_TOKEN}}
+}
+
+docs {
+  Returns all current game balance constants from the in-memory cache.
+
+  Key groups:
+    economy.*  — production scaling, costs, loot percentages
+    combat.*   — auto-retreat threshold, max rounds, wounding rate
+    hospital.* — healing cost/time factors, base capacity
+    tick.*     — interval, warning and alert thresholds
+
+  Values reflect the live config. Use "Refresh Config" to reload from DB
+  if you edited game_configs directly.
+}

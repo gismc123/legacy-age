@@ -1,0 +1,40 @@
+meta {
+  name: World Reset
+  type: http
+  seq: 10
+}
+
+post {
+  url: {{SERVER_URL}}/v1/admin/world/reset
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{ADMIN_TOKEN}}
+}
+
+body:json {
+  {
+    "confirm": "RESET_WORLD_PERMANENTLY"
+  }
+}
+
+docs {
+  DESTRUCTIVE AND IRREVERSIBLE.
+
+  Truncates all player game data within a SERIALIZABLE transaction:
+    hospital_queue, training_queue, research_queue, build_queue,
+    battle_rounds, battles, marches, armies, resource_ledgers,
+    buildings, research_levels, cities, players
+
+  Also releases all map_cells occupant references.
+
+  The game clock is NOT reset — tick numbers continue from where they were.
+  Terrain, unit types, building types, and barbarian camps are NOT affected.
+
+  The confirmation string "RESET_WORLD_PERMANENTLY" is required.
+  Any other value returns HTTP 400 without touching any data.
+
+  USE ONLY IN TEST ENVIRONMENTS.
+}

@@ -397,6 +397,24 @@ note appended to this file.*
 
 - **Attacker wounded pool is deferred:** Section 6.6 of the MASTER_CONTEXT mentions attacker casualties also follow the hospital split (based on origin city's hospital), applied on return. This was not implemented in Phase 5.3 (not in the DoD). Phase 5.3.1 or 6+ can add this.
 
+### Phase 9.1 — 2026-03-24
+
+**Admin tooling and role-based access control added.** The following architectural decisions were made during Phase 9.1:
+
+- **`players.role` column:** A `VARCHAR(16) NOT NULL DEFAULT 'player' CHECK (role IN ('player', 'admin'))` column was added via migration `20260324000012_phase_9_1_admin_role`. There is no API to elevate a player to admin — only direct DB access.
+
+- **JWT payload now includes `role`:** The `JwtPayload` interface gains a `role: string` field. All issued access tokens include `{ sub, role, iat, exp }`. Refresh token rotation preserves the role by storing `"playerId:role"` in Redis (separator `:`, which is safe as UUIDs do not contain colons).
+
+- **`RolesGuard` and `@Roles()` decorator:** Implemented in `src/auth/`. `RolesGuard` reads the `roles` metadata set by `@Roles('admin')` and throws HTTP 403 if the authenticated player's role doesn't match. Must always run after `JwtGuard` (guard ordering: `@UseGuards(JwtGuard, RolesGuard)`). Exported from `AuthModule`.
+
+- **`AdminModule` (`src/admin/`):** Registers the three God-Mode controllers (resources, world-reset, telemetry) plus the player-list endpoint. All controllers are unconditionally registered — access control is at the HTTP layer via guards, never at the module layer.
+
+- **Tick telemetry:** After each successful tick commit, `TickProcessor` calls `RPUSH tick:durations <ms>` + `LTRIM tick:durations -100 -1` (keeps last 100 entries). Failed/skipped ticks do not contribute. Exposed by `GET /v1/admin/telemetry/ticks`.
+
+- **World reset order:** The world-reset transaction acquires a `SELECT … FOR UPDATE` lock on `game_clock` before truncating — this serializes the reset against any concurrent tick. Truncation order (most-dependent first): `hospital_queue, training_queue, research_queue, build_queue, battle_rounds, battles, marches, armies, resource_ledgers, buildings, research_levels, cities, players`. `map_cells.occupant_id` is NULLed before city truncation via a CTE that also returns the release count.
+
+- **Existing admin controllers locked:** `AdminConfigController` (global-config) and `AdminWorldController` (map) now carry `@UseGuards(JwtGuard, RolesGuard)` + `@Roles('admin')` and are grouped under the `Admin` Swagger tag.
+
 - **`cities` table uses `coord_x`/`coord_y` not `x`/`y`:** The Phase 5.2 `resolveMarch` incorrectly queried `WHERE x = $1 AND y = $2` — the cities table has `coord_x` and `coord_y` columns. Phase 5.3 corrected this to `WHERE coord_x = $1 AND coord_y = $2`.
 
 ---

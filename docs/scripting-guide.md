@@ -50,6 +50,7 @@ payload contains:
 | Field | Value |
 |---|---|
 | `sub` | Your player UUID |
+| `role` | `"player"` or `"admin"` |
 | `iat` | Issued-at timestamp (Unix seconds) |
 | `exp` | Expiry timestamp — 1 hour after issue by default |
 
@@ -57,7 +58,7 @@ Decode the payload without any library:
 
 ```bash
 echo $TOKEN | cut -d. -f2 | base64 -d 2>/dev/null | jq .
-# → { "sub": "uuid...", "iat": 1234567890, "exp": 1234571490 }
+# → { "sub": "uuid...", "role": "player", "iat": 1234567890, "exp": 1234571490 }
 ```
 
 ### Token storage pattern for scripts
@@ -442,6 +443,118 @@ Available scripts:
 To write your own script, copy `client/src/scripts/status.ts` as a starting
 point. The `ApiClient` class in `client/src/api-client.ts` handles auth,
 refresh, and retries automatically.
+
+---
+
+## Admin Operations
+
+Admin endpoints require a JWT issued to a player with `role = 'admin'`. Use the
+same login flow as any other player — the only difference is that the returned
+JWT will contain `"role": "admin"`.
+
+```bash
+ADMIN_TOKEN=$(curl -s -X POST http://localhost:1020/v1/auth/login \
+  -H "Content-Type: application/json" \
+  -d '{"username":"gismc","password":"yourpassword"}' \
+  | jq -r '.data.accessToken')
+```
+
+Verify the role is present in the payload:
+
+```bash
+echo $ADMIN_TOKEN | cut -d. -f2 | base64 -d 2>/dev/null | jq '{sub, role}'
+# → { "sub": "uuid...", "role": "admin" }
+```
+
+---
+
+### Set resources for a test city
+
+```bash
+PLAYER_ID=uuid-of-target-player
+CITY_ID=uuid-of-target-city
+
+curl -s -X POST \
+  "http://localhost:1020/v1/admin/players/$PLAYER_ID/resources" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d "{
+    \"city_id\": \"$CITY_ID\",
+    \"operation\": \"set\",
+    \"resources\": { \"food\": 100000, \"wood\": 50000, \"stone\": 25000, \"iron\": 10000, \"gold\": 5000 }
+  }" | jq '.data.balances_after'
+```
+
+Operations: `set` (replace), `add` (increase), `subtract` (decrease — returns 400 if result goes negative).
+Only include the resources you want to change; omit the rest.
+
+---
+
+### Check tick health
+
+```bash
+curl -s "http://localhost:1020/v1/admin/telemetry/ticks" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  | jq '.data | { sample_size, avg_ms, p95_ms, over_warn_count, over_alert_count }'
+```
+
+`over_alert_count > 0` means recent ticks exceeded the alert threshold (default 900 ms).
+Investigate database query plans on `build_queue`, `marches`, and `resource_ledgers`.
+
+---
+
+### Update a game balance constant
+
+```bash
+# View all current config values
+curl -s "http://localhost:1020/v1/admin/config" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data'
+
+# Update the loot percentage live (takes effect immediately — no restart needed)
+curl -s -X PATCH "http://localhost:1020/v1/admin/config/economy.loot_pct" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"value": 0.15}' | jq '.data'
+
+# Force-refresh cache from DB (useful if you edited game_configs directly)
+curl -s "http://localhost:1020/v1/admin/config/refresh" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data | {keys, elapsed_ms}'
+```
+
+---
+
+### World reset (test environments only)
+
+```bash
+# This is irreversible. All players, cities, armies, and queues are wiped.
+# The game clock keeps running. Static data (terrain, unit types) is untouched.
+curl -s -X POST "http://localhost:1020/v1/admin/world/reset" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  -H "Content-Type: application/json" \
+  -d '{"confirm":"RESET_WORLD_PERMANENTLY"}' \
+  | jq '.data | { reset_completed_at, map_cells_released }'
+```
+
+---
+
+### Generate the world map
+
+```bash
+# Idempotent — safe to call multiple times
+curl -s -X POST "http://localhost:1020/v1/admin/world/generate" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data'
+```
+
+---
+
+### List players and find IDs
+
+```bash
+# Paginated — default 50 per page
+curl -s "http://localhost:1020/v1/admin/players?limit=10&offset=0" \
+  -H "Authorization: Bearer $ADMIN_TOKEN" \
+  | jq '.data.players[] | {id, username, role, cityCount}'
+```
 
 ---
 

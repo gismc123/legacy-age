@@ -1,13 +1,17 @@
 import { Processor, WorkerHost } from '@nestjs/bullmq';
-import { Logger } from '@nestjs/common';
+import { Inject, Logger } from '@nestjs/common';
 import { Job } from 'bullmq';
+import { Redis } from 'ioredis';
 import { DataSource, EntityManager } from 'typeorm';
 import { TickGateway } from './tick.gateway';
 import { TickState } from './tick-state';
 import { QueueAdvanceService } from '../queues/queue-advance.service';
 import { MarchAdvanceService } from '../military/march-advance.service';
+import { REDIS_CLIENT } from '../auth/auth.service';
 
 export const TICK_QUEUE = 'tick-queue';
+
+const TICK_DURATIONS_KEY = 'tick:durations';
 
 @Processor(TICK_QUEUE)
 export class TickProcessor extends WorkerHost {
@@ -19,6 +23,7 @@ export class TickProcessor extends WorkerHost {
     private readonly tickState: TickState,
     private readonly queueAdvance: QueueAdvanceService,
     private readonly marchAdvance: MarchAdvanceService,
+    @Inject(REDIS_CLIENT) private readonly redis: Redis,
   ) {
     super();
   }
@@ -156,6 +161,18 @@ export class TickProcessor extends WorkerHost {
       });
     });
 
-    return { tick: committedTick, skipped, duration_ms: Date.now() - start };
+    const duration_ms = Date.now() - start;
+
+    // Write telemetry after commit — a failed/skipped tick does not contribute
+    if (!skipped && committedTick > 0) {
+      try {
+        await this.redis.rpush(TICK_DURATIONS_KEY, String(duration_ms));
+        await this.redis.ltrim(TICK_DURATIONS_KEY, -100, -1);
+      } catch (err) {
+        this.logger.warn(`Failed to write tick telemetry: ${(err as Error).message}`);
+      }
+    }
+
+    return { tick: committedTick, skipped, duration_ms };
   }
 }

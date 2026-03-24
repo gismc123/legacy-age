@@ -4,6 +4,7 @@ import { Request } from 'express';
 
 export interface JwtPayload {
   sub: string; // player UUID
+  role: string; // 'player' | 'admin'
   iat: number;
   exp: number;
 }

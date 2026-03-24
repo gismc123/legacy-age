@@ -6,6 +6,7 @@ import { TickGateway } from './tick.gateway';
 import { TickState } from './tick-state';
 import { QueuesModule } from '../queues/queues.module';
 import { MilitaryModule } from '../military/military.module';
+import { AuthModule } from '../auth/auth.module';
 
 @Module({
   imports: [
@@ -19,6 +20,7 @@ import { MilitaryModule } from '../military/military.module';
     }),
     QueuesModule,
     MilitaryModule,
+    AuthModule, // provides REDIS_CLIENT for tick telemetry
   ],
   providers: [TickState, GameClockService, TickProcessor, TickGateway],
   exports: [GameClockService, TickGateway],

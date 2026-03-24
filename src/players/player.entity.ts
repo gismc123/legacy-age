@@ -22,6 +22,9 @@ export class Player {
   @Column({ name: 'password_hash', type: 'varchar', length: 72 })
   passwordHash!: string;
 
+  @Column({ type: 'varchar', length: 16, default: 'player' })
+  role!: string;
+
   @CreateDateColumn({ name: 'created_at', type: 'timestamptz' })
   createdAt!: Date;
 

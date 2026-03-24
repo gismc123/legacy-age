@@ -7,20 +7,26 @@ import {
   Param,
   Patch,
   UnprocessableEntityException,
+  UseGuards,
 } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
 import { DataSource } from 'typeorm';
+import { JwtGuard } from '../auth/jwt.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
 import { GlobalConfigService } from './global-config.service';
 import { UpdateConfigDto } from './dto/update-config.dto';
 
 /**
- * AdminConfigController — Phase 2.4
+ * AdminConfigController — Phase 2.4 / 9.1
  *
  * Exposes runtime inspection and mutation of game_configs.
- * Auth is placeholder-only at this phase; must be locked behind @Roles('admin')
- * before Phase 9.1 is merged.
+ * Protected by JwtGuard + RolesGuard; requires 'admin' role.
  */
-@ApiTags('admin')
+@ApiTags('Admin')
+@ApiBearerAuth()
+@UseGuards(JwtGuard, RolesGuard)
+@Roles('admin')
 @Controller('v1/admin/config')
 export class AdminConfigController {
   constructor(
@@ -31,6 +37,7 @@ export class AdminConfigController {
   /** GET /v1/admin/config — returns all config values from the in-memory cache */
   @Get()
   @ApiOperation({ summary: 'List all current game config values (from in-memory cache)' })
+  @ApiResponse({ status: 403, description: 'Requires admin role' })
   getAll() {
     return this.globalConfig.getAll();
   }
@@ -42,6 +49,7 @@ export class AdminConfigController {
    */
   @Get('refresh')
   @ApiOperation({ summary: 'Force-refresh the in-memory config cache from the database' })
+  @ApiResponse({ status: 403, description: 'Requires admin role' })
   async refresh() {
     const result = await this.globalConfig.refresh();
     return {
@@ -60,6 +68,7 @@ export class AdminConfigController {
   @Patch(':key')
   @HttpCode(200)
   @ApiOperation({ summary: 'Update a single game config value and refresh the cache' })
+  @ApiResponse({ status: 403, description: 'Requires admin role' })
   async updateKey(@Param('key') key: string, @Body() body: UpdateConfigDto) {
     // Verify the key exists in the live cache
     let currentValue: unknown;

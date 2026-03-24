@@ -1,0 +1,35 @@
+meta {
+  name: Update Config
+  type: http
+  seq: 8
+}
+
+patch {
+  url: {{SERVER_URL}}/v1/admin/config/tick.warn_threshold_ms
+  body: json
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{ADMIN_TOKEN}}
+}
+
+body:json {
+  {
+    "value": 500
+  }
+}
+
+docs {
+  Update a single game config value and immediately refresh the in-memory cache.
+
+  Change the path segment to the key you want to update, e.g.:
+    /v1/admin/config/economy.loot_pct
+    /v1/admin/config/combat.max_rounds
+    /v1/admin/config/tick.alert_threshold_ms
+
+  The value's JSON type must match the existing entry — a number key cannot
+  be set to a string, and vice versa. Returns 422 on type mismatch.
+
+  The change takes effect immediately without a server restart.
+}

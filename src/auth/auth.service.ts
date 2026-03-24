@@ -26,10 +26,9 @@ export class AuthService {
   ) {}
 
   async login(username: string, password: string): Promise<TokenPair> {
-    const rows = await this.dataSource.query<Array<{ id: string; password_hash: string }>>(
-      `SELECT id, password_hash FROM players WHERE username = $1`,
-      [username],
-    );
+    const rows = await this.dataSource.query<
+      Array<{ id: string; password_hash: string; role: string }>
+    >(`SELECT id, password_hash, role FROM players WHERE username = $1`, [username]);
 
     if (!rows.length) {
       throw new UnauthorizedException('Invalid credentials');
@@ -41,20 +40,25 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
-    return this.issueTokenPair(player.id);
+    return this.issueTokenPair(player.id, player.role);
   }
 
   async refresh(refreshToken: string): Promise<TokenPair> {
-    const playerId = await this.redis.get(`${REFRESH_PREFIX}${refreshToken}`);
+    const stored = await this.redis.get(`${REFRESH_PREFIX}${refreshToken}`);
 
-    if (!playerId) {
+    if (!stored) {
       throw new UnauthorizedException('Refresh token not found or expired');
     }
 
     // Revoke old token before issuing a new pair (rotation)
     await this.redis.del(`${REFRESH_PREFIX}${refreshToken}`);
 
-    return this.issueTokenPair(playerId);
+    // stored format: "playerId:role"
+    const sepIdx = stored.indexOf(':');
+    const playerId = stored.slice(0, sepIdx);
+    const role = stored.slice(sepIdx + 1);
+
+    return this.issueTokenPair(playerId, role);
   }
 
   async logout(refreshToken: string): Promise<void> {
@@ -63,11 +67,17 @@ export class AuthService {
 
   // ── Private helpers ──────────────────────────────────────────────────────
 
-  private async issueTokenPair(playerId: string): Promise<TokenPair> {
-    const accessToken = this.jwtService.sign({ sub: playerId });
+  private async issueTokenPair(playerId: string, role: string): Promise<TokenPair> {
+    const accessToken = this.jwtService.sign({ sub: playerId, role });
 
     const refreshToken = randomUUID();
-    await this.redis.set(`${REFRESH_PREFIX}${refreshToken}`, playerId, 'EX', REFRESH_TTL_S);
+    // Store "playerId:role" so role survives token rotation
+    await this.redis.set(
+      `${REFRESH_PREFIX}${refreshToken}`,
+      `${playerId}:${role}`,
+      'EX',
+      REFRESH_TTL_S,
+    );
 
     return { accessToken, refreshToken };
   }

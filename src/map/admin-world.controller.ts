@@ -1,15 +1,20 @@
-import { Controller, HttpCode, Post } from '@nestjs/common';
-import { ApiOperation, ApiTags } from '@nestjs/swagger';
+import { Controller, HttpCode, Post, UseGuards } from '@nestjs/common';
+import { ApiBearerAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { JwtGuard } from '../auth/jwt.guard';
+import { RolesGuard } from '../auth/roles.guard';
+import { Roles } from '../auth/roles.decorator';
 import { WorldGeneratorService } from './world-generator.service';
 
 /**
- * AdminWorldController — Phase 3.2
+ * AdminWorldController — Phase 3.2 / 9.1
  *
  * Exposes world generation as an admin-only HTTP endpoint.
- * Auth is placeholder-only at this phase; must be locked behind @Roles('admin')
- * before Phase 9.1 is merged.
+ * Protected by JwtGuard + RolesGuard; requires 'admin' role.
  */
-@ApiTags('admin')
+@ApiTags('Admin')
+@ApiBearerAuth()
+@UseGuards(JwtGuard, RolesGuard)
+@Roles('admin')
 @Controller('v1/admin/world')
 export class AdminWorldController {
   constructor(private readonly worldGenerator: WorldGeneratorService) {}
@@ -23,6 +28,7 @@ export class AdminWorldController {
    */
   @Post('generate')
   @HttpCode(200)
+  @ApiResponse({ status: 403, description: 'Requires admin role' })
   @ApiOperation({
     summary: 'Generate the world map (one-time, idempotent)',
     description:

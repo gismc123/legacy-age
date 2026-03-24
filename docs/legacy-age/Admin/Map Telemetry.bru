@@ -1,0 +1,23 @@
+meta {
+  name: Map Telemetry
+  type: http
+  seq: 5
+}
+
+get {
+  url: {{SERVER_URL}}/v1/admin/telemetry/map
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{ADMIN_TOKEN}}
+}
+
+docs {
+  Map generation stats: total cell count and breakdown by terrain type.
+  Useful to verify world generation completed correctly.
+
+  Expected: total_cells = 640000 (800×800 grid).
+  Returns empty by_terrain if the world has not been generated yet.
+}

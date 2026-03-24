@@ -1,0 +1,27 @@
+meta {
+  name: Generate World
+  type: http
+  seq: 6
+}
+
+post {
+  url: {{SERVER_URL}}/v1/admin/world/generate
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{ADMIN_TOKEN}}
+}
+
+docs {
+  Generate the 800×800 world map (one-time, idempotent).
+
+  Seeds terrain_types, populates all 640,000 map_cells using a seeded LCG
+  algorithm, and inserts barbarian_camps on every Ruins cell.
+
+  Safe to call multiple times — subsequent calls return { "skipped": true }
+  without modifying any data.
+
+  This call blocks until the transaction commits (~5–30 seconds on first run).
+}

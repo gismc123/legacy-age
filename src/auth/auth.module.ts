@@ -5,6 +5,7 @@ import Redis from 'ioredis';
 import { AuthService, REDIS_CLIENT } from './auth.service';
 import { AuthController } from './auth.controller';
 import { JwtGuard } from './jwt.guard';
+import { RolesGuard } from './roles.guard';
 
 // Phase 02 — JWT auth, registration, login, token refresh
 @Module({
@@ -23,6 +24,7 @@ import { JwtGuard } from './jwt.guard';
   providers: [
     AuthService,
     JwtGuard,
+    RolesGuard,
     {
       provide: REDIS_CLIENT,
       inject: [ConfigService],
@@ -35,6 +37,6 @@ import { JwtGuard } from './jwt.guard';
     },
   ],
   controllers: [AuthController],
-  exports: [AuthService, JwtGuard, JwtModule, REDIS_CLIENT],
+  exports: [AuthService, JwtGuard, RolesGuard, JwtModule, REDIS_CLIENT],
 })
 export class AuthModule {}

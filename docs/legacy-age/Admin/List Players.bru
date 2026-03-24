@@ -1,0 +1,24 @@
+meta {
+  name: List Players
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{SERVER_URL}}/v1/admin/players?limit=50&offset=0
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{ADMIN_TOKEN}}
+}
+
+docs {
+  Paginated list of all players with city counts and last-seen timestamp.
+  Use this to find player IDs and set PLAYER_ID in the environment.
+
+  Query params:
+    limit  — results per page (default 50, max 200)
+    offset — skip N results for pagination
+}

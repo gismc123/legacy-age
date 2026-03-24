@@ -1,0 +1,22 @@
+meta {
+  name: Refresh Config
+  type: http
+  seq: 9
+}
+
+get {
+  url: {{SERVER_URL}}/v1/admin/config/refresh
+  body: none
+  auth: none
+}
+
+headers {
+  Authorization: Bearer {{ADMIN_TOKEN}}
+}
+
+docs {
+  Force-reload all game config values from the database into the in-memory cache.
+
+  Use this after editing game_configs directly in the database.
+  Returns the number of keys loaded and the elapsed time in milliseconds.
+}
