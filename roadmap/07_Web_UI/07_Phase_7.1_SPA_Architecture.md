@@ -2,7 +2,7 @@
 ### Sub-Phase of: 07 Web UI
 ### Vite + React + TypeScript Stack, Route Structure, and Build Integration
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** Phase 06 (all APIs validated by reference client; same endpoints consumed)
 **Blocks:** 7.2 (State and API Layer — requires project scaffold and dependencies installed),
             7.3 (Pages and Components — requires routes and layout defined)
@@ -287,13 +287,13 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-7.1.md` documenting completion date, deviations, and verification command outputs.
-- [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
-- [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
-- [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
-- [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
-- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-7.1.md` documenting completion date, deviations, and verification command outputs.
+- [x] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
+- [x] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
+- [x] **OpenAPI/Swagger Verification:** No new endpoints/DTOs in this phase (UI only).
+- [x] **Seed & Migration Integrity:** No new migrations in this phase.
+- [x] **Generate Handover Summary:** Included in completion log.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
 
 ---
 

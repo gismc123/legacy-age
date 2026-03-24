@@ -76,7 +76,7 @@
     "testEnvironment": "node"
   },
   "lint-staged": {
-    "*.ts": [
+    "src/**/*.ts": [
       "eslint --max-warnings 0 --fix"
     ],
     ".env{,.local,.development,.production,.test}": "node -e \"process.stderr.write('Never commit .env files\\n'); process.exit(1)\""

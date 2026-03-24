@@ -1,0 +1,30 @@
+@import "tailwindcss";
+
+@theme {
+  /* Game palette — extend as needed in Phase 7.3 */
+  --color-primary: oklch(55% 0.18 250);
+  --color-primary-foreground: oklch(98% 0 0);
+  --color-muted: oklch(25% 0.02 250);
+  --color-muted-foreground: oklch(65% 0.04 250);
+  --color-background: oklch(12% 0.02 250);
+  --color-foreground: oklch(95% 0.01 250);
+  --color-border: oklch(28% 0.03 250);
+  --color-card: oklch(17% 0.02 250);
+  --color-card-foreground: oklch(95% 0.01 250);
+  --color-destructive: oklch(55% 0.22 25);
+  --color-success: oklch(55% 0.18 145);
+}
+
+/* Scrollbar styling for webkit browsers */
+::-webkit-scrollbar {
+  width: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--color-border);
+  border-radius: 3px;
+}

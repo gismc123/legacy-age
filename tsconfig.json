@@ -19,5 +19,6 @@
     "noFallthroughCasesInSwitch": true,
     "strict": true,
     "strictPropertyInitialization": true
-  }
+  },
+  "exclude": ["node_modules", "web"]
 }
