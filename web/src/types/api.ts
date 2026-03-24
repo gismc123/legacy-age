@@ -89,6 +89,8 @@ export interface ResearchLevelItem {
   label: string;
   level: number;
   maxLevel: number;
+  nextLevelCost?: ResourceSet;
+  nextLevelDurationTicks?: number;
 }
 
 // ---------------------------------------------------------------------------
@@ -100,6 +102,8 @@ export interface BuildingInfo {
   buildingType: string;
   level: number;
   maxLevel: number;
+  nextLevelCost?: ResourceSet;
+  nextLevelDurationTicks?: number;
 }
 
 // ---------------------------------------------------------------------------

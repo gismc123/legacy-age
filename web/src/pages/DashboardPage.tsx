@@ -1,11 +1,192 @@
-/** Phase 7.3 — Dashboard: city overview, resources, active queue items. */
-export default function DashboardPage() {
+import { Link } from 'react-router-dom';
+import { useAuthStore } from '@/store/auth.store';
+import { useGameStore } from '@/store/game.store';
+import { useQueue, useMarches, useCities } from '@/hooks/api.hooks';
+import { cn } from '@/lib/utils';
+import type { Notification } from '@/store/game.store';
+
+const NOTIFICATION_LABELS: Record<string, string> = {
+  build_complete: 'Build Complete',
+  research_complete: 'Research Complete',
+  battle_report: 'Battle Report',
+  march_returned: 'March Returned',
+};
+
+function ProgressBar({ pct }: { pct: number }) {
   return (
-    <div>
-      <h1 className="mb-4 text-xl font-bold">Dashboard</h1>
-      <p className="text-[var(--color-muted-foreground)]">
-        City overview, resources, and queue — implemented in Phase 7.3.
-      </p>
+    <div className="h-3 w-full overflow-hidden rounded-full bg-[var(--color-muted)]">
+      <div
+        className="h-full bg-[var(--color-primary)] transition-all duration-1000"
+        style={{ width: `${Math.min(100, pct)}%` }}
+      />
+    </div>
+  );
+}
+
+function NotificationItem({ n }: { n: Notification }) {
+  const markSeen = useGameStore((s) => s.markNotificationSeen);
+  return (
+    <button
+      type="button"
+      onClick={() => { markSeen(n.id); }}
+      className={cn(
+        'flex w-full items-start gap-2 rounded-md px-3 py-2 text-left text-sm transition-colors hover:bg-[var(--color-muted)]',
+        !n.seenAt && 'bg-[var(--color-primary)]/10',
+      )}
+    >
+      <span className="shrink-0 rounded bg-[var(--color-muted)] px-1.5 py-0.5 text-xs font-medium text-[var(--color-muted-foreground)]">
+        {NOTIFICATION_LABELS[n.type] ?? n.type}
+      </span>
+      <span className="text-[var(--color-foreground)]">{n.message}</span>
+      {!n.seenAt && (
+        <span className="ml-auto mt-1 h-2 w-2 shrink-0 rounded-full bg-[var(--color-primary)]" />
+      )}
+    </button>
+  );
+}
+
+export default function DashboardPage() {
+  const cityId = useAuthStore((s) => s.cityId);
+  const { data: cities } = useCities();
+  const { data: queue, isLoading: queueLoading } = useQueue(cityId ?? '');
+  const { data: marches, isLoading: marchesLoading } = useMarches(cityId ?? '');
+  const notifications = useGameStore((s) => s.notifications);
+
+  const city = cities?.[0];
+  const activeMarches = marches?.filter((m) => m.phase !== 'completed') ?? [];
+  const recentNotifications = notifications.slice(0, 5);
+
+  return (
+    <div className="space-y-4">
+      {/* City header */}
+      <div>
+        <h1 className="text-xl font-bold text-[var(--color-foreground)]">
+          {city ? `${city.name} (${city.coordX}, ${city.coordY})` : 'Dashboard'}
+        </h1>
+        {city?.isCapital && (
+          <span className="text-xs text-[var(--color-muted-foreground)]">Capital City</span>
+        )}
+      </div>
+
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+        {/* Left column: Queue + Marches */}
+        <div className="space-y-4 lg:col-span-2">
+          {/* Build Queue */}
+          <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-[var(--color-foreground)]">Build Queue</h2>
+              <Link to="/queue" className="text-xs text-[var(--color-primary)] hover:underline">
+                Manage →
+              </Link>
+            </div>
+            {queueLoading ? (
+              <div className="space-y-2">
+                <div className="h-3 animate-pulse rounded bg-[var(--color-muted)]" />
+                <div className="h-3 w-2/3 animate-pulse rounded bg-[var(--color-muted)]" />
+              </div>
+            ) : (
+              <>
+                {queue?.build ? (
+                  <div className="space-y-1.5">
+                    <div className="flex justify-between text-sm">
+                      <span className="font-medium capitalize">{queue.build.buildingType} → Lv{queue.build.targetLevel}</span>
+                      <span className="text-[var(--color-muted-foreground)]">
+                        {queue.build.progressPct.toFixed(1)}%
+                      </span>
+                    </div>
+                    <ProgressBar pct={queue.build.progressPct} />
+                    <p className="text-xs text-[var(--color-muted-foreground)]">
+                      {queue.build.ticksRemaining} tick{queue.build.ticksRemaining !== 1 ? 's' : ''} remaining
+                    </p>
+                  </div>
+                ) : (
+                  <p className="text-sm text-[var(--color-muted-foreground)]">No active build</p>
+                )}
+                <div className="mt-3 border-t border-[var(--color-border)] pt-3">
+                  <p className="text-xs text-[var(--color-muted-foreground)]">Research</p>
+                  {queue?.research ? (
+                    <div className="mt-1.5 space-y-1.5">
+                      <div className="flex justify-between text-sm">
+                        <span className="font-medium capitalize">{queue.research.researchType} → Lv{queue.research.targetLevel}</span>
+                        <span className="text-[var(--color-muted-foreground)]">
+                          {queue.research.progressPct.toFixed(1)}%
+                        </span>
+                      </div>
+                      <ProgressBar pct={queue.research.progressPct} />
+                    </div>
+                  ) : (
+                    <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">No active research</p>
+                  )}
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Active Marches */}
+          <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-4">
+            <div className="mb-3 flex items-center justify-between">
+              <h2 className="text-sm font-semibold text-[var(--color-foreground)]">
+                Active Marches
+                {activeMarches.length > 0 && (
+                  <span className="ml-1.5 rounded-full bg-[var(--color-primary)] px-1.5 py-0.5 text-xs text-[var(--color-primary-foreground)]">
+                    {activeMarches.length}
+                  </span>
+                )}
+              </h2>
+              <Link to="/army" className="text-xs text-[var(--color-primary)] hover:underline">
+                Army →
+              </Link>
+            </div>
+            {marchesLoading ? (
+              <div className="space-y-2">
+                <div className="h-3 animate-pulse rounded bg-[var(--color-muted)]" />
+                <div className="h-3 w-3/4 animate-pulse rounded bg-[var(--color-muted)]" />
+              </div>
+            ) : activeMarches.length === 0 ? (
+              <p className="text-sm text-[var(--color-muted-foreground)]">No active marches</p>
+            ) : (
+              <ul className="space-y-2">
+                {activeMarches.map((m) => (
+                  <li key={m.id} className="flex items-center gap-2 text-sm">
+                    <span className={cn(
+                      'shrink-0 rounded px-1.5 py-0.5 text-xs font-medium',
+                      m.phase === 'outgoing'
+                        ? 'bg-blue-900/50 text-blue-300'
+                        : 'bg-green-900/50 text-green-300',
+                    )}>
+                      {m.phase === 'outgoing' ? '→' : '←'}
+                    </span>
+                    <span>
+                      ({m.targetX}, {m.targetY})
+                    </span>
+                    <span className="text-[var(--color-muted-foreground)]">
+                      arriving in {m.ticksRemaining} tick{m.ticksRemaining !== 1 ? 's' : ''}
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
+
+        {/* Right column: Notifications */}
+        <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-4">
+          <h2 className="mb-3 text-sm font-semibold text-[var(--color-foreground)]">
+            Recent Events
+          </h2>
+          {recentNotifications.length === 0 ? (
+            <p className="text-sm text-[var(--color-muted-foreground)]">No recent events</p>
+          ) : (
+            <ul className="space-y-1">
+              {recentNotifications.map((n) => (
+                <li key={n.id}>
+                  <NotificationItem n={n} />
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      </div>
     </div>
   );
 }

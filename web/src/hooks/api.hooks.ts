@@ -152,3 +152,15 @@ export function useBattle(battleId: string) {
     enabled: !!battleId,
   });
 }
+
+// ---------------------------------------------------------------------------
+// Cities — fetched once after login; staleTime Infinity (cities rarely change)
+// ---------------------------------------------------------------------------
+
+export function useCities() {
+  return useQuery({
+    queryKey: ['cities'],
+    queryFn: () => apiClient.getMyCities(),
+    staleTime: Infinity,
+  });
+}

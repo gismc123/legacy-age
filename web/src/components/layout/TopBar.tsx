@@ -2,13 +2,55 @@
  * TopBar — fixed top bar (full width minus sidebar).
  *
  * Contains:
- *   - ResourceBar (Phase 7.3 will query live data; stub for now)
- *   - WebSocket status indicator
+ *   - ResourceBar: live resource balances + per-tick rates from useResources
+ *   - WebSocket status indicator (green dot or animated spinner)
  */
 
-import { Wifi, WifiOff } from 'lucide-react';
+import { Loader2 } from 'lucide-react';
 import { useGameStore } from '@/store/game.store';
-import { cn } from '@/lib/utils';
+import { useAuthStore } from '@/store/auth.store';
+import { useResources } from '@/hooks/api.hooks';
+import { cn, formatResource } from '@/lib/utils';
+
+const RESOURCE_KEYS = ['food', 'wood', 'stone', 'iron', 'gold'] as const;
+const RESOURCE_LABELS: Record<(typeof RESOURCE_KEYS)[number], string> = {
+  food: 'Food',
+  wood: 'Wood',
+  stone: 'Stone',
+  iron: 'Iron',
+  gold: 'Gold',
+};
+
+function ResourceBar() {
+  const cityId = useAuthStore((s) => s.cityId);
+  const { data, isLoading } = useResources(cityId ?? '');
+
+  if (!cityId || isLoading || !data) {
+    return (
+      <div className="flex items-center gap-4">
+        {RESOURCE_KEYS.map((k) => (
+          <div key={k} className="h-3 w-20 animate-pulse rounded bg-[var(--color-muted)]" />
+        ))}
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-center gap-4 text-xs">
+      {RESOURCE_KEYS.map((k) => (
+        <span key={k} className="flex items-baseline gap-1">
+          <span className="text-[var(--color-muted-foreground)]">{RESOURCE_LABELS[k]}:</span>
+          <span className="font-medium text-[var(--color-foreground)]">
+            {formatResource(data[k])}
+          </span>
+          <span className="text-[var(--color-muted-foreground)]">
+            (+{data.perTick[k].toFixed(2)}/t)
+          </span>
+        </span>
+      ))}
+    </div>
+  );
+}
 
 function SocketIndicator() {
   const wsConnected = useGameStore((s) => s.wsConnected);
@@ -16,32 +58,22 @@ function SocketIndicator() {
   return (
     <div
       className={cn(
-        'flex items-center gap-1.5 rounded-full px-2 py-1 text-xs font-medium',
-        wsConnected
-          ? 'text-[var(--color-success)]'
-          : 'text-[var(--color-muted-foreground)]',
+        'flex items-center gap-1.5 text-xs font-medium',
+        wsConnected ? 'text-[var(--color-success)]' : 'text-[var(--color-muted-foreground)]',
       )}
-      title={wsConnected ? 'WebSocket: connected' : 'WebSocket: disconnected'}
+      title={wsConnected ? 'WebSocket: connected' : 'WebSocket: reconnecting'}
     >
       {wsConnected ? (
-        <Wifi className="h-3 w-3" />
+        <>
+          <span className="h-2 w-2 rounded-full bg-[var(--color-success)]" />
+          <span>Live</span>
+        </>
       ) : (
-        <WifiOff className="h-3 w-3" />
+        <>
+          <Loader2 className="h-3 w-3 animate-spin" />
+          <span>Reconnecting...</span>
+        </>
       )}
-      <span>{wsConnected ? 'Connected' : 'Disconnected'}</span>
-    </div>
-  );
-}
-
-/** Stub — replaced with live data in Phase 7.3 */
-function ResourceBar() {
-  return (
-    <div className="flex items-center gap-4 text-xs text-[var(--color-muted-foreground)]">
-      <span>Food: —</span>
-      <span>Wood: —</span>
-      <span>Stone: —</span>
-      <span>Iron: —</span>
-      <span>Gold: —</span>
     </div>
   );
 }

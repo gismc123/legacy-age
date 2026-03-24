@@ -5,14 +5,14 @@ import { IoAdapter } from '@nestjs/platform-socket.io';
 import { join } from 'path';
 import { existsSync } from 'fs';
 import type { NestExpressApplication } from '@nestjs/platform-express';
-import type { Request, Response } from 'express';
+import type { NextFunction, Request, Response } from 'express';
 import { AppModule } from './app.module';
 import { ResponseEnvelopeInterceptor } from './common/interceptors/response-envelope.interceptor';
 import { HttpExceptionFilter } from './common/filters/http-exception.filter';
 import { GameClockService } from './game-clock/game-clock.service';
 
 // eslint-disable-next-line @typescript-eslint/no-require-imports
-const { version } = require('../../package.json') as { version: string };
+const { version } = require('../package.json') as { version: string };
 
 /** Paths that must NEVER fall through to the SPA index.html */
 const API_PATH_PREFIXES = ['/v1', '/api', '/api-json', '/health', '/socket.io'];
@@ -80,7 +80,7 @@ async function bootstrap() {
   // The Vite build outputs to web/dist/ relative to the project root.
   // In Docker this path is COPY'd to /app/web/dist/.
   if (process.env['NODE_ENV'] === 'production') {
-    const distPath = join(__dirname, '..', '..', 'web', 'dist');
+    const distPath = join(__dirname, '..', 'web', 'dist');
 
     if (existsSync(distPath)) {
       // Serve hashed asset files with long-lived immutable cache
@@ -101,8 +101,8 @@ async function bootstrap() {
         .getHttpAdapter()
         .getInstance()
         // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        .get('*', (req: Request, res: Response): void => {
-          if (isApiPath(req.url)) return;
+        .get('*', (req: Request, res: Response, next: NextFunction): void => {
+          if (isApiPath(req.url)) return next();
           res.setHeader('Cache-Control', 'no-cache');
           res.sendFile(indexHtml);
         });

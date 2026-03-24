@@ -193,7 +193,6 @@ export class MarchAdvanceService {
       FROM marches m
       LEFT JOIN battles b ON b.march_id = m.id
       WHERE m.phase = 'returning' AND m.ticks_remaining = 0
-      FOR UPDATE SKIP LOCKED
     `);
 
     if (!returnedMarches.length) return [];

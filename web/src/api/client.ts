@@ -24,6 +24,7 @@ import type {
   MarchDetail,
   BattleReport,
   BattleListResponse,
+  CancelResult,
 } from '@/types/api';
 
 export class ApiError extends Error {
@@ -174,6 +175,14 @@ export async function apiRefresh(
 export interface BattleListParams {
   page?: number;
   limit?: number;
+  outcome?: 'attacker_victory' | 'defender_victory' | 'draw' | 'retreat';
+}
+
+export interface MarchRequest {
+  targetX: number;
+  targetY: number;
+  units: Record<string, number>;
+  autoRetreat: boolean;
 }
 
 export const apiClient = {
@@ -211,11 +220,26 @@ export const apiClient = {
   getMarches: (cityId: string) =>
     api.get<MarchDetail[]>(`/cities/${cityId}/marches`),
 
+  // Build queue mutations
+  startBuild: (cityId: string, buildingType: string) =>
+    api.post<CityQueue>(`/cities/${cityId}/build`, { buildingType }),
+  cancelBuild: (cityId: string, queueItemId: string) =>
+    api.delete<CancelResult>(`/cities/${cityId}/build/${queueItemId}`),
+
+  // Research queue mutations
+  startResearch: (cityId: string, researchType: string) =>
+    api.post<CityQueue>(`/cities/${cityId}/research`, { researchType }),
+
+  // March mutations
+  sendMarch: (cityId: string, body: MarchRequest) =>
+    api.post<MarchDetail>(`/cities/${cityId}/march`, body),
+
   // Battles
   getCityBattles: (cityId: string, params: BattleListParams = {}) => {
     const qs = new URLSearchParams();
     if (params.page !== undefined) qs.set('page', String(params.page));
     if (params.limit !== undefined) qs.set('limit', String(params.limit));
+    if (params.outcome !== undefined) qs.set('outcome', params.outcome);
     const query = qs.toString() ? `?${qs.toString()}` : '';
     return api.get<BattleListResponse>(`/cities/${cityId}/battles${query}`);
   },
