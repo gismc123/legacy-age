@@ -7,6 +7,7 @@ import {
 import { AuthGuard } from '@/components/layout/AuthGuard';
 import { AppLayout } from '@/components/layout/AppLayout';
 import LoginPage from '@/pages/LoginPage';
+import RegisterPage from '@/pages/RegisterPage';
 import DashboardPage from '@/pages/DashboardPage';
 import MapPage from '@/pages/MapPage';
 import QueuePage from '@/pages/QueuePage';
@@ -20,6 +21,7 @@ export default function App() {
       <Routes>
         {/* Public */}
         <Route path="/login" element={<LoginPage />} />
+        <Route path="/register" element={<RegisterPage />} />
 
         {/* Root redirect */}
         <Route path="/" element={<Navigate to="/dashboard" replace />} />

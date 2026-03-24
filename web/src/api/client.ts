@@ -145,6 +145,27 @@ export async function apiLogin(
   return body.data;
 }
 
+export async function apiRegister(
+  username: string,
+  email: string,
+  password: string,
+): Promise<void> {
+  const res = await fetch(`${BASE}/players`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ username, email, password }),
+  });
+  const body = (await res.json()) as Envelope<unknown>;
+  if (!res.ok || !body.ok) {
+    const err = body as unknown as { code?: string; message?: string };
+    throw new ApiError(
+      res.status,
+      err.code ?? 'UNKNOWN',
+      err.message ?? res.statusText,
+    );
+  }
+}
+
 export async function apiRefresh(
   refreshToken: string,
 ): Promise<{ accessToken: string; refreshToken: string }> {

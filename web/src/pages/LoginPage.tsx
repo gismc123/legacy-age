@@ -1,5 +1,5 @@
 import { useState, type FormEvent } from 'react';
-import { useNavigate, useLocation } from 'react-router-dom';
+import { useNavigate, useLocation, Link } from 'react-router-dom';
 import { apiLogin } from '@/api/client';
 import { useAuthStore } from '@/store/auth.store';
 
@@ -96,6 +96,13 @@ export default function LoginPage() {
             {loading ? 'Signing in…' : 'Sign in'}
           </button>
         </form>
+
+        <p className="mt-4 text-center text-sm text-[var(--color-muted-foreground)]">
+          No account?{' '}
+          <Link to="/register" className="text-[var(--color-primary)] hover:underline">
+            Create one
+          </Link>
+        </p>
       </div>
     </div>
   );
