@@ -2,7 +2,7 @@
 ### Sub-Phase of: 08 User Guide
 ### Audit, Annotation Standards, and the Committed OpenAPI Spec
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** Phases 02–05 (all API endpoints implemented),
                Phase 1.3 (Swagger configured and exposed at `/api`)
 **Blocks:** 8.2 (Player Guides — scripting guide references Swagger URLs),
@@ -91,33 +91,33 @@ For each endpoint, verify all of the following before marking as audited:
 
 | Tag | Endpoint | Audited |
 |---|---|---|
-| auth | POST /v1/auth/login | [ ] |
-| auth | POST /v1/auth/refresh | [ ] |
-| auth | POST /v1/auth/logout | [ ] |
-| players | POST /v1/players | [ ] |
-| players | GET /v1/players/me | [ ] |
-| players | GET /v1/players/me/research | [ ] |
-| cities | GET /v1/cities | [ ] |
-| cities | GET /v1/cities/:id | [ ] |
-| resources | GET /v1/cities/:id/resources | [ ] |
-| buildings | GET /v1/cities/:id/buildings | [ ] |
-| queues | GET /v1/cities/:id/queue | [ ] |
-| queues | POST /v1/cities/:id/build | [ ] |
-| queues | DELETE /v1/cities/:id/build/:qid | [ ] |
-| queues | POST /v1/cities/:id/research | [ ] |
-| queues | DELETE /v1/cities/:id/research/:qid | [ ] |
-| queues | POST /v1/cities/:id/train | [ ] |
-| map | GET /v1/map/view | [ ] |
-| map | GET /v1/map/cell/:x/:y | [ ] |
-| map | GET /v1/map/search | [ ] |
-| military | GET /v1/cities/:id/army | [ ] |
-| military | POST /v1/cities/:id/march | [ ] |
-| military | GET /v1/cities/:id/marches | [ ] |
-| military | GET /v1/marches/:id | [ ] |
-| battles | GET /v1/battles/:id | [ ] |
-| battles | GET /v1/cities/:id/battles | [ ] |
-| battles | GET /v1/players/me/battles | [ ] |
-| health | GET /health | [ ] |
+| auth | POST /v1/auth/login | [x] |
+| auth | POST /v1/auth/refresh | [x] |
+| auth | POST /v1/auth/logout | [x] |
+| players | POST /v1/players | [x] |
+| players | GET /v1/players/me | [x] |
+| players | GET /v1/players/me/research | [x] |
+| cities | GET /v1/cities | [x] |
+| cities | GET /v1/cities/:id | [x] |
+| resources | GET /v1/cities/:id/resources | [x] |
+| buildings | GET /v1/cities/:id/buildings | [x] |
+| queues | GET /v1/cities/:id/queue | [x] |
+| queues | POST /v1/cities/:id/build | [x] |
+| queues | DELETE /v1/cities/:id/build/:qid | [x] |
+| queues | POST /v1/cities/:id/research | [x] |
+| queues | DELETE /v1/cities/:id/research/:qid | [x] |
+| queues | POST /v1/cities/:id/train | [x] |
+| map | GET /v1/map/view | [x] |
+| map | GET /v1/map/cell/:x/:y | [x] |
+| map | GET /v1/map/search | [x] |
+| military | GET /v1/cities/:id/army | [x] |
+| military | POST /v1/cities/:id/march | [x] |
+| military | GET /v1/cities/:id/marches | [x] |
+| military | GET /v1/marches/:id | [x] |
+| battles | GET /v1/battles/:id | [x] |
+| battles | GET /v1/cities/:id/battles | [x] |
+| battles | GET /v1/players/me/battles | [x] |
+| health | GET /health | [x] |
 
 **This table is complete when all checkboxes are filled.** Auditing is done by
 opening the Swagger UI, clicking each endpoint, clicking "Try it out", and verifying
@@ -208,13 +208,13 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-8.1.md` documenting completion date, deviations, and verification command outputs.
-- [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
-- [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
-- [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
-- [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
-- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-8.1.md` documenting completion date, deviations, and verification command outputs.
+- [x] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
+- [x] **Environment Audit:** No new `.env` variables introduced. No changes to `.env.example` required.
+- [x] **OpenAPI/Swagger Verification:** API rebuilt and deployed; `docs/openapi.json` exported and validated (31 paths, 55 schemas, 54 KB).
+- [x] **Seed & Migration Integrity:** No migrations or seeds added in this phase. Existing `make migrate` and `make seed` remain unaffected.
+- [x] **Generate Handover Summary:** Included in `roadmap/completion_logs/phase-8.1.md`.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
 
 ---
 

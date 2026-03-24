@@ -728,3 +728,17 @@ note appended to this file.*
 - **`crypto.randomUUID()` used for notification IDs.** No UUID library is installed; the Web Crypto API is available in all target browsers.
 
 - **`VITE_API_URL` env var (optional).** `useGameSocket` reads `import.meta.env.VITE_API_URL ?? ''`. Empty string causes Socket.IO to connect to the current origin, which is correct for both dev (Vite proxy) and production (same-origin). No new `.env` key is required unless the server runs on a different origin.
+
+### Phase 8.1 — 2026-03-24
+
+**Swagger annotation audit and OpenAPI export.** No contradictions with the canonical reference. The following details are recorded for future authors:
+
+- **`docs/openapi.json` is the committed OpenAPI spec.** It must be re-exported after any endpoint or DTO change: `curl http://localhost:1020/api-json -o docs/openapi.json`. The file is valid JSON with 31 paths and 55 named schemas.
+
+- **Response DTOs are in the same `dto/` folder as request DTOs.** Each module now has typed response DTO classes. Any endpoint response shape change requires updating the corresponding DTO file and re-exporting the spec.
+
+- **`CityDto` fields are snake_case** (`coord_x`, `is_capital`, `created_at`). `CitiesService.findByPlayer` and `findOne` return raw SQL rows without transformation. This matches the actual API response. Do not create a camelCase `CityDto` variant without also updating the service.
+
+- **Hospital endpoints are not in the Phase 8.1 audit table but are fully annotated.** `GET/POST/DELETE /v1/cities/:cityId/hospital` live in `queue.controller.ts` and have complete Swagger coverage including response DTOs.
+
+- **`GET /health` is excluded from Swagger UI** via `@ApiExcludeController()` on `HealthController`. This is intentional — health checks are infrastructure-level, not API-level.

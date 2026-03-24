@@ -10,12 +10,31 @@ import {
   Post,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiCreatedResponse,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { QueueService } from './queue.service';
 import { HospitalService } from './hospital.service';
 import { EnqueueBuildDto } from './dto/enqueue-build.dto';
 import { EnqueueResearchDto } from './dto/enqueue-research.dto';
 import { EnqueueHealDto } from './dto/enqueue-heal.dto';
+import {
+  BuildQueueItemDto,
+  CancelQueueResponseDto,
+  GetHospitalResponseDto,
+  GetQueueResponseDto,
+  HospitalQueueItemDto,
+  ResearchQueueItemDto,
+} from './dto/queue-response.dto';
 import { JwtGuard, JwtPayload } from '../auth/jwt.guard';
 import { CurrentPlayer } from '../auth/current-player.decorator';
 
@@ -31,7 +50,15 @@ export class QueueController {
 
   @Post(':cityId/build')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Enqueue a building upgrade' })
+  @ApiOperation({ summary: 'Enqueue a building upgrade and deduct the resource cost' })
+  @ApiParam({ name: 'cityId', type: String, description: 'City UUID' })
+  @ApiCreatedResponse({ type: BuildQueueItemDto, description: 'Build queue item created' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
+  @ApiNotFoundResponse({ description: 'City or building type not found' })
+  @ApiForbiddenResponse({ description: 'City does not belong to the authenticated player' })
+  @ApiBadRequestResponse({
+    description: 'Max level reached, queue slot occupied, or insufficient resources',
+  })
   enqueueBuild(
     @Param('cityId', ParseUUIDPipe) cityId: string,
     @Body() dto: EnqueueBuildDto,
@@ -41,13 +68,33 @@ export class QueueController {
   }
 
   @Get(':cityId/queue')
-  @ApiOperation({ summary: 'Get current build and research queue status for a city' })
+  @ApiOperation({ summary: 'Get the active build and research queue status for a city' })
+  @ApiParam({ name: 'cityId', type: String, description: 'City UUID' })
+  @ApiOkResponse({
+    type: GetQueueResponseDto,
+    description: 'Active build and research queue items (null if idle)',
+  })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
+  @ApiNotFoundResponse({ description: 'City not found' })
+  @ApiForbiddenResponse({ description: 'City does not belong to the authenticated player' })
   getQueue(@Param('cityId', ParseUUIDPipe) cityId: string, @CurrentPlayer() player: JwtPayload) {
     return this.queueService.getQueue(player.sub, cityId);
   }
 
   @Delete(':cityId/build/:queueId')
-  @ApiOperation({ summary: 'Cancel an active build and receive a partial refund' })
+  @ApiOperation({
+    summary: 'Cancel an active build order and receive a proportional resource refund',
+  })
+  @ApiParam({ name: 'cityId', type: String, description: 'City UUID' })
+  @ApiParam({ name: 'queueId', type: String, description: 'Build queue item UUID' })
+  @ApiOkResponse({
+    type: CancelQueueResponseDto,
+    description: 'Build cancelled; refund credited to ledger',
+  })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
+  @ApiNotFoundResponse({ description: 'City or queue item not found' })
+  @ApiForbiddenResponse({ description: 'City does not belong to the authenticated player' })
+  @ApiBadRequestResponse({ description: 'Queue item is not in progress' })
   cancelBuild(
     @Param('cityId', ParseUUIDPipe) cityId: string,
     @Param('queueId', ParseUUIDPipe) queueId: string,
@@ -58,7 +105,21 @@ export class QueueController {
 
   @Post(':cityId/research')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Enqueue a research upgrade (player-scoped, resources from this city)' })
+  @ApiOperation({
+    summary: 'Enqueue a research upgrade (player-scoped, resources deducted from this city)',
+  })
+  @ApiParam({
+    name: 'cityId',
+    type: String,
+    description: 'City UUID (used for resource deduction)',
+  })
+  @ApiCreatedResponse({ type: ResearchQueueItemDto, description: 'Research queue item created' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
+  @ApiNotFoundResponse({ description: 'City or research type not found' })
+  @ApiForbiddenResponse({ description: 'City does not belong to the authenticated player' })
+  @ApiBadRequestResponse({
+    description: 'Max level reached, queue slot occupied, or insufficient resources',
+  })
   enqueueResearch(
     @Param('cityId', ParseUUIDPipe) cityId: string,
     @Body() dto: EnqueueResearchDto,
@@ -68,7 +129,19 @@ export class QueueController {
   }
 
   @Delete(':cityId/research/:queueId')
-  @ApiOperation({ summary: 'Cancel an active research order and receive a partial refund' })
+  @ApiOperation({
+    summary: 'Cancel an active research order and receive a proportional resource refund',
+  })
+  @ApiParam({ name: 'cityId', type: String, description: 'City UUID' })
+  @ApiParam({ name: 'queueId', type: String, description: 'Research queue item UUID' })
+  @ApiOkResponse({
+    type: CancelQueueResponseDto,
+    description: 'Research cancelled; refund credited to ledger',
+  })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
+  @ApiNotFoundResponse({ description: 'Queue item not found' })
+  @ApiForbiddenResponse({ description: 'Queue item does not belong to the authenticated player' })
+  @ApiBadRequestResponse({ description: 'Queue item is not in progress or origin city unknown' })
   cancelResearch(
     @Param('cityId', ParseUUIDPipe) cityId: string,
     @Param('queueId', ParseUUIDPipe) queueId: string,
@@ -80,14 +153,31 @@ export class QueueController {
   // ── Hospital endpoints ────────────────────────────────────────────────────
 
   @Get(':cityId/hospital')
-  @ApiOperation({ summary: 'Get wounded pool, storage cap, and active healing order' })
+  @ApiOperation({ summary: 'Get wounded pool, hospital storage cap, and active healing order' })
+  @ApiParam({ name: 'cityId', type: String, description: 'City UUID' })
+  @ApiOkResponse({
+    type: GetHospitalResponseDto,
+    description: 'Wounded pool status and active healing order',
+  })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
+  @ApiNotFoundResponse({ description: 'City not found' })
+  @ApiForbiddenResponse({ description: 'City does not belong to the authenticated player' })
   getHospital(@Param('cityId', ParseUUIDPipe) cityId: string, @CurrentPlayer() player: JwtPayload) {
     return this.hospitalService.getHospital(player.sub, cityId);
   }
 
   @Post(':cityId/hospital')
   @HttpCode(HttpStatus.CREATED)
-  @ApiOperation({ summary: 'Enqueue a healing order for wounded units' })
+  @ApiOperation({ summary: 'Enqueue a healing order for wounded units in a city' })
+  @ApiParam({ name: 'cityId', type: String, description: 'City UUID' })
+  @ApiCreatedResponse({ type: HospitalQueueItemDto, description: 'Healing order enqueued' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
+  @ApiNotFoundResponse({ description: 'City or unit type not found' })
+  @ApiForbiddenResponse({ description: 'City does not belong to the authenticated player' })
+  @ApiBadRequestResponse({
+    description:
+      'No hospital, insufficient wounded units, slot occupied, or insufficient resources',
+  })
   enqueueHeal(
     @Param('cityId', ParseUUIDPipe) cityId: string,
     @Body() dto: EnqueueHealDto,
@@ -97,7 +187,19 @@ export class QueueController {
   }
 
   @Delete(':cityId/hospital/:queueId')
-  @ApiOperation({ summary: 'Cancel an active healing order and receive a partial refund' })
+  @ApiOperation({
+    summary: 'Cancel an active healing order and receive a proportional resource refund',
+  })
+  @ApiParam({ name: 'cityId', type: String, description: 'City UUID' })
+  @ApiParam({ name: 'queueId', type: String, description: 'Hospital queue item UUID' })
+  @ApiOkResponse({
+    type: CancelQueueResponseDto,
+    description: 'Healing cancelled; refund credited and wounded units returned',
+  })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
+  @ApiNotFoundResponse({ description: 'City or hospital queue item not found' })
+  @ApiForbiddenResponse({ description: 'City does not belong to the authenticated player' })
+  @ApiBadRequestResponse({ description: 'Hospital queue item is not in progress' })
   cancelHeal(
     @Param('cityId', ParseUUIDPipe) cityId: string,
     @Param('queueId', ParseUUIDPipe) queueId: string,

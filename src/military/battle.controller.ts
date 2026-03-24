@@ -7,8 +7,19 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiQuery, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBearerAuth,
+  ApiForbiddenResponse,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiQuery,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { BattleService } from './battle.service';
+import { BattleDetailDto, BattleListResponseDto } from './dto/battle.dto';
 import { JwtGuard, JwtPayload } from '../auth/jwt.guard';
 import { CurrentPlayer } from '../auth/current-player.decorator';
 
@@ -24,7 +35,17 @@ export class BattleController {
   // ── GET /v1/battles/:id ──────────────────────────────────────────────────
 
   @Get('battles/:battleId')
-  @ApiOperation({ summary: 'Get full battle report by ID (round-by-round log)' })
+  @ApiOperation({ summary: 'Get full battle report by ID including round-by-round combat log' })
+  @ApiParam({ name: 'battleId', type: String, description: 'Battle UUID' })
+  @ApiOkResponse({
+    type: BattleDetailDto,
+    description: 'Full battle report with rounds and casualties',
+  })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
+  @ApiNotFoundResponse({ description: 'Battle not found' })
+  @ApiForbiddenResponse({
+    description: 'Authenticated player is neither the attacker nor defender',
+  })
   getBattle(
     @Param('battleId', ParseUUIDPipe) battleId: string,
     @CurrentPlayer() player: JwtPayload,
@@ -35,14 +56,35 @@ export class BattleController {
   // ── GET /v1/cities/:id/battles ───────────────────────────────────────────
 
   @Get('cities/:cityId/battles')
-  @ApiOperation({ summary: 'Paginated battle history for a city (attacker or defender)' })
-  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
-  @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
+  @ApiOperation({ summary: 'Paginated battle history for a city (as attacker or defender)' })
+  @ApiParam({ name: 'cityId', type: String, description: 'City UUID' })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    type: Number,
+    example: 1,
+    description: 'Page number (1-based)',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    type: Number,
+    example: 20,
+    description: 'Results per page (max 100)',
+  })
   @ApiQuery({
     name: 'outcome',
     required: false,
     enum: ['attacker_victory', 'defender_victory', 'draw', 'retreat'],
+    description: 'Filter battles by outcome',
   })
+  @ApiOkResponse({
+    type: BattleListResponseDto,
+    description: 'Paginated battle list for this city',
+  })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
+  @ApiNotFoundResponse({ description: 'City not found' })
+  @ApiForbiddenResponse({ description: 'City does not belong to the authenticated player' })
   getCityBattles(
     @Param('cityId', ParseUUIDPipe) cityId: string,
     @Query('page', new ParseIntPipe({ optional: true })) page = 1,
@@ -57,14 +99,32 @@ export class BattleController {
   // ── GET /v1/players/me/battles ───────────────────────────────────────────
 
   @Get('players/me/battles')
-  @ApiOperation({ summary: 'Paginated battle history for the authenticated player' })
-  @ApiQuery({ name: 'page', required: false, type: Number, example: 1 })
-  @ApiQuery({ name: 'limit', required: false, type: Number, example: 20 })
+  @ApiOperation({ summary: 'Paginated battle history for the authenticated player (all cities)' })
+  @ApiQuery({
+    name: 'page',
+    required: false,
+    type: Number,
+    example: 1,
+    description: 'Page number (1-based)',
+  })
+  @ApiQuery({
+    name: 'limit',
+    required: false,
+    type: Number,
+    example: 20,
+    description: 'Results per page (max 100)',
+  })
   @ApiQuery({
     name: 'outcome',
     required: false,
     enum: ['attacker_victory', 'defender_victory', 'draw', 'retreat'],
+    description: 'Filter battles by outcome',
   })
+  @ApiOkResponse({
+    type: BattleListResponseDto,
+    description: 'Paginated battle list for the authenticated player',
+  })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
   getPlayerBattles(
     @Query('page', new ParseIntPipe({ optional: true })) page = 1,
     @Query('limit', new ParseIntPipe({ optional: true })) limit = 20,

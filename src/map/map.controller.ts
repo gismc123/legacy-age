@@ -8,11 +8,22 @@ import {
   Query,
   UseGuards,
 } from '@nestjs/common';
-import { ApiBearerAuth, ApiOperation, ApiParam, ApiTags } from '@nestjs/swagger';
+import {
+  ApiBadRequestResponse,
+  ApiBearerAuth,
+  ApiNotFoundResponse,
+  ApiOkResponse,
+  ApiOperation,
+  ApiParam,
+  ApiQuery,
+  ApiTags,
+  ApiUnauthorizedResponse,
+} from '@nestjs/swagger';
 import { JwtGuard } from '../auth/jwt.guard';
 import { MapService } from './map.service';
 import { ViewportQueryDto } from './dto/viewport-query.dto';
 import { SearchQueryDto } from './dto/search-query.dto';
+import { CellDetailDto, CoordResultDto, ViewportCellDto } from './dto/map-response.dto';
 
 const MAX_VIEWPORT_CELLS = 10_000;
 
@@ -36,6 +47,13 @@ export class MapController {
       'Returns terrain, occupancy, and resource bonus for every cell in the requested window. ' +
       'Maximum window size is 10,000 cells. Responses are Redis-cached for 5 seconds.',
   })
+  @ApiQuery({ name: 'x1', type: Number, description: 'Left X bound (0–799)', example: 0 })
+  @ApiQuery({ name: 'y1', type: Number, description: 'Top Y bound (0–799)', example: 0 })
+  @ApiQuery({ name: 'x2', type: Number, description: 'Right X bound (0–799)', example: 9 })
+  @ApiQuery({ name: 'y2', type: Number, description: 'Bottom Y bound (0–799)', example: 9 })
+  @ApiOkResponse({ type: [ViewportCellDto], description: 'Array of cells within the bounding box' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
+  @ApiBadRequestResponse({ description: 'Invalid bounds or viewport exceeds 10,000 cells' })
   async viewport(@Query() query: ViewportQueryDto) {
     const { x1, y1, x2, y2 } = query;
 
@@ -64,8 +82,15 @@ export class MapController {
   @ApiOperation({
     summary: 'Single cell detail — terrain, occupant, and barbarian camp',
   })
-  @ApiParam({ name: 'x', type: Number, description: '0–799' })
-  @ApiParam({ name: 'y', type: Number, description: '0–799' })
+  @ApiParam({ name: 'x', type: Number, description: 'X coordinate (0–799)' })
+  @ApiParam({ name: 'y', type: Number, description: 'Y coordinate (0–799)' })
+  @ApiOkResponse({
+    type: CellDetailDto,
+    description: 'Full cell detail including barbarian camp if present',
+  })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
+  @ApiBadRequestResponse({ description: 'Coordinates out of range (must be 0–799)' })
+  @ApiNotFoundResponse({ description: 'Cell not found' })
   async cell(@Param('x', ParseIntPipe) x: number, @Param('y', ParseIntPipe) y: number) {
     if (x < 0 || x > 799 || y < 0 || y > 799) {
       throw new BadRequestException('Coordinates must be in range 0–799');
@@ -83,11 +108,26 @@ export class MapController {
    */
   @Get('search')
   @ApiOperation({
-    summary: 'Find nearest empty buildable cell',
+    summary: 'Find nearest empty buildable cell to a centre point',
     description:
       'Returns the (x, y) of the empty buildable cell closest to the given centre point. ' +
       'Optionally filters by terrain slug. Returns 404 if no matching cell exists.',
   })
+  @ApiQuery({ name: 'cx', type: Number, description: 'Centre X coordinate (0–799)', example: 400 })
+  @ApiQuery({ name: 'cy', type: Number, description: 'Centre Y coordinate (0–799)', example: 400 })
+  @ApiQuery({
+    name: 'terrain',
+    type: String,
+    required: false,
+    description: 'Optional terrain slug filter',
+    example: 'plains',
+  })
+  @ApiOkResponse({
+    type: CoordResultDto,
+    description: 'Coordinates of the nearest matching empty cell',
+  })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
+  @ApiNotFoundResponse({ description: 'No empty cell matching the requested criteria' })
   async search(@Query() query: SearchQueryDto) {
     const result = await this.mapService.findNearestEmpty(query.cx, query.cy, query.terrain);
     if (!result) {

@@ -3,28 +3,56 @@ import { Type } from 'class-transformer';
 import { ApiProperty } from '@nestjs/swagger';
 
 export class ViewportQueryDto {
-  @ApiProperty({ minimum: 0, maximum: 799, description: 'Left bound (inclusive)' })
+  @ApiProperty({
+    description: 'Left X bound (inclusive)',
+    example: 0,
+    required: true,
+    type: Number,
+    minimum: 0,
+    maximum: 799,
+  })
   @Type(() => Number)
   @IsInt()
   @Min(0)
   @Max(799)
   x1!: number;
 
-  @ApiProperty({ minimum: 0, maximum: 799, description: 'Top bound (inclusive)' })
+  @ApiProperty({
+    description: 'Top Y bound (inclusive)',
+    example: 0,
+    required: true,
+    type: Number,
+    minimum: 0,
+    maximum: 799,
+  })
   @Type(() => Number)
   @IsInt()
   @Min(0)
   @Max(799)
   y1!: number;
 
-  @ApiProperty({ minimum: 0, maximum: 799, description: 'Right bound (inclusive, must be ≥ x1)' })
+  @ApiProperty({
+    description: 'Right X bound (inclusive, must be ≥ x1)',
+    example: 9,
+    required: true,
+    type: Number,
+    minimum: 0,
+    maximum: 799,
+  })
   @Type(() => Number)
   @IsInt()
   @Min(0)
   @Max(799)
   x2!: number;
 
-  @ApiProperty({ minimum: 0, maximum: 799, description: 'Bottom bound (inclusive, must be ≥ y1)' })
+  @ApiProperty({
+    description: 'Bottom Y bound (inclusive, must be ≥ y1)',
+    example: 9,
+    required: true,
+    type: Number,
+    minimum: 0,
+    maximum: 799,
+  })
   @Type(() => Number)
   @IsInt()
   @Min(0)

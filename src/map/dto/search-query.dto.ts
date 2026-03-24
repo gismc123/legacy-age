@@ -3,14 +3,28 @@ import { Type } from 'class-transformer';
 import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class SearchQueryDto {
-  @ApiProperty({ minimum: 0, maximum: 799, description: 'Center X coordinate' })
+  @ApiProperty({
+    description: 'Centre X coordinate for nearest-cell search (0–799)',
+    example: 400,
+    required: true,
+    type: Number,
+    minimum: 0,
+    maximum: 799,
+  })
   @Type(() => Number)
   @IsInt()
   @Min(0)
   @Max(799)
   cx!: number;
 
-  @ApiProperty({ minimum: 0, maximum: 799, description: 'Center Y coordinate' })
+  @ApiProperty({
+    description: 'Centre Y coordinate for nearest-cell search (0–799)',
+    example: 400,
+    required: true,
+    type: Number,
+    minimum: 0,
+    maximum: 799,
+  })
   @Type(() => Number)
   @IsInt()
   @Min(0)
@@ -18,8 +32,10 @@ export class SearchQueryDto {
   cy!: number;
 
   @ApiPropertyOptional({
-    description: 'Filter by terrain slug (e.g. "fertile", "plains")',
+    description: 'Filter results by terrain slug (e.g. "fertile", "plains")',
     example: 'fertile',
+    required: false,
+    type: String,
   })
   @IsOptional()
   @IsString()
