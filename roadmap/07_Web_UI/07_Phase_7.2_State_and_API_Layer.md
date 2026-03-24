@@ -2,7 +2,7 @@
 ### Sub-Phase of: 07 Web UI
 ### Zustand Stores, TanStack Query Hooks, and WebSocket Integration
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** 7.1 (project scaffold, dependencies installed, directory structure created)
 **Blocks:** 7.3 (Pages and Components — all pages consume the hooks defined here)
 

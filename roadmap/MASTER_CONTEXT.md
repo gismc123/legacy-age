@@ -690,3 +690,41 @@ note appended to this file.*
 - **`PollTimeoutError` is a named class** so scripts can `catch (err) { if (err instanceof PollTimeoutError) ... }` and decide whether to retry with a longer timeout or abort cleanly.
 
 - **No `any` types anywhere in `client/src/`.** `tsconfig.json` enables `noImplicitAny`. Every method return type is explicitly declared. TypeScript compile errors in the client are the first signal of a server API change.
+
+### Phase 7.1 — 2026-03-23
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 7.1:
+
+- **TypeScript 5.9.3 (not 6.x).** TypeScript 6.0 was released but `typescript-eslint` 8.x declares a peer dependency of `typescript <6.0.0`. The web project is pinned to 5.9.3 until `typescript-eslint` ships a compatible release.
+
+- **ESLint 9.39.4 (not 10.x).** ESLint 10 was released but `eslint-plugin-react-hooks` 7.x declares a peer dependency of `eslint ≤9`. The web project uses ESLint 9 flat config (`eslint.config.js`).
+
+- **Tailwind v4 uses CSS-first configuration.** `tailwind.config.ts` is present for IDE tooling but v4 does not read it at build time. All theme tokens are declared in `src/index.css` via `@import "tailwindcss"` and `@theme { ... }`. No `postcss.config.js` is required — the `@tailwindcss/vite` plugin replaces the PostCSS integration.
+
+- **Root `tsconfig.json` now excludes `web/`.** Added `"exclude": ["node_modules", "web"]` to the root and `tsconfig.build.json`. Without this, `tsc` from the project root attempted to compile React TSX files using the NestJS compiler options (no `jsx` flag, no `@/*` alias).
+
+- **Auth tokens stored in `sessionStorage`.** The Zustand auth store is persisted to `sessionStorage` (not `localStorage`). This means the session survives page reloads within the same tab but does not persist across new tabs. This is a deliberate security trade-off for a game client where shared-session risks outweigh the UX cost.
+
+- **SPA fallback registered as an Express wildcard on the underlying HTTP adapter.** Rather than using `@nestjs/serve-static`, the production static serving is wired directly in `main.ts` via `app.getHttpAdapter().getInstance().get('*', ...)`. This avoids the `ServeStaticModule` limitation of not supporting a custom `Cache-Control` per file type. API paths (`/v1/*`, `/api*`, etc.) are excluded by prefix check before sending `index.html`.
+
+- **`CORS_ORIGINS` in `.env.example` should include `:5173`** for local development when the Vite dev server runs alongside the API (development mode). In production, same-origin serving makes CORS unnecessary.
+
+### Phase 7.2 — 2026-03-23
+
+**No contradictions with the canonical reference.** The following implementation details were decided during Phase 7.2:
+
+- **Auth tokens migrated to `localStorage` (overrides 7.1 decision).** Phase 7.1 used `sessionStorage`; the Phase 7.2 spec requires `localStorage` so tokens survive new tabs. Updated in `store/auth.store.ts`. The Zustand persist key remains `legacy-auth`.
+
+- **`setTokens` signature changed to positional args.** The original stub accepted `{ accessToken, refreshToken }`. The finalized signature is `setTokens(accessToken: string, refreshToken: string, username: string)`. `LoginPage.tsx` was updated accordingly (the caller already holds the username from the form).
+
+- **`game.store.ts` field `socketStatus` (string enum) replaced by `wsConnected` (boolean).** The enum was unnecessary indirection; the UI only needs connected/disconnected for the indicator. `TopBar.tsx` was updated to match.
+
+- **All TanStack Query hooks live in `src/hooks/api.hooks.ts`.** One file per domain hook was considered, but a single file avoids import path sprawl while all hooks remain individually exported.
+
+- **`src/vite-env.d.ts` added.** The Vite client type reference (`/// <reference types="vite/client" />`) was missing; added to make `import.meta.env` visible to TypeScript.
+
+- **`useGameSocket` is called inside `AppLayout`.** It connects once when the authenticated layout mounts and disconnects on unmount (logout → AuthGuard replaces AppLayout with Navigate).
+
+- **`crypto.randomUUID()` used for notification IDs.** No UUID library is installed; the Web Crypto API is available in all target browsers.
+
+- **`VITE_API_URL` env var (optional).** `useGameSocket` reads `import.meta.env.VITE_API_URL ?? ''`. Empty string causes Socket.IO to connect to the current origin, which is correct for both dev (Vite proxy) and production (same-origin). No new `.env` key is required unless the server runs on a different origin.
