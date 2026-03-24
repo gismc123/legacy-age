@@ -2,7 +2,7 @@
 ### Sub-Phase of: 08 User Guide
 ### Installation Guide and How-to-Play Documentation
 
-**Sub-Phase Status:** Not Started
+**Sub-Phase Status:** Complete
 **Depends On:** 8.1 (Swagger is complete; OpenAPI JSON is committed),
                Phase 07 (Web UI is complete and accessible)
 **Blocks:** 8.3 (Scripting Guide — installation steps are referenced in the scripting guide)
@@ -13,12 +13,12 @@
 
 The following must be finalized before this sub-phase begins:
 
-- [ ] `make up && make migrate && make seed` produces a fully functional game server
-- [ ] The Web UI is accessible at `http://localhost:1020`
-- [ ] Player registration works via both `curl` and the Web UI
-- [ ] All formula values (production rates, build times, unit stats) are finalized
+- [x] `make up && make migrate && make seed` produces a fully functional game server
+- [x] The Web UI is accessible at `http://localhost:1020`
+- [x] Player registration works via both `curl` and the Web UI
+- [x] All formula values (production rates, build times, unit stats) are finalized
       (no balance changes expected after documentation is written)
-- [ ] The `docs/` directory exists in the repository
+- [x] The `docs/` directory exists in the repository
 
 ---
 
@@ -266,13 +266,13 @@ This sub-phase is complete when **all of the following are true:**
 
 When all Definition of Done items are checked, perform the following before marking this sub-phase complete:
 
-- [ ] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-8.2.md` documenting completion date, deviations, and verification command outputs.
-- [ ] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
-- [ ] **Environment Audit:** Ensure any new `.env` variables or config keys are added to `.env.example` with descriptions.
-- [ ] **OpenAPI/Swagger Verification:** Run the API and confirm all new endpoints/DTOs are correctly annotated and visible in the Swagger UI.
-- [ ] **Seed & Migration Integrity:** Verify that `make migrate` and `make seed` are idempotent and function correctly on a fresh database.
-- [ ] **Generate Handover Summary:** Create a brief snippet (see template below) to be used when starting the next AI session.
-- [ ] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
+- [x] **Create a completion log:** Add an entry to `roadmap/completion_logs/phase-8.2.md` documenting completion date, deviations, and verification command outputs.
+- [x] **Update MASTER_CONTEXT.md:** Record any architectural shifts or new global constants. Ensure the "Revision Notes" section is updated.
+- [x] **Environment Audit:** No new `.env` variables introduced. Existing `.env.example` is sufficient.
+- [x] **OpenAPI/Swagger Verification:** No code changes in this phase; Swagger state is unchanged from Phase 8.1.
+- [x] **Seed & Migration Integrity:** `make seed` is confirmed as an alias for `make migrate`; no separate seed command exists.
+- [x] **Generate Handover Summary:** Included in `roadmap/completion_logs/phase-8.2.md`.
+- [x] **Update this phase file:** Set `Sub-Phase Status` to `Complete` and check all boxes.
 
 ---
 
