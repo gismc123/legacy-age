@@ -145,17 +145,23 @@ export async function apiLogin(
   return body.data;
 }
 
+export interface RegisterResult {
+  player: { id: string; username: string; email: string };
+  city: { id: string; name: string; coordX: number; coordY: number; isCapital: boolean };
+}
+
 export async function apiRegister(
   username: string,
   email: string,
   password: string,
-): Promise<void> {
+  cityName?: string,
+): Promise<RegisterResult> {
   const res = await fetch(`${BASE}/players`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ username, email, password }),
+    body: JSON.stringify({ username, email, password, ...(cityName ? { cityName } : {}) }),
   });
-  const body = (await res.json()) as Envelope<unknown>;
+  const body = (await res.json()) as Envelope<RegisterResult>;
   if (!res.ok || !body.ok) {
     const err = body as unknown as { code?: string; message?: string };
     throw new ApiError(
@@ -164,6 +170,7 @@ export async function apiRegister(
       err.message ?? res.statusText,
     );
   }
+  return body.data;
 }
 
 export async function apiRefresh(
@@ -267,4 +274,8 @@ export const apiClient = {
 
   getBattle: (battleId: string) =>
     api.get<BattleReport>(`/battles/${battleId}`),
+
+  // Profile settings
+  updateProfile: (body: { email?: string; currentPassword?: string; newPassword?: string }) =>
+    api.patch<{ id: string; username: string; email: string; created_at: string }>('/players/me', body),
 };

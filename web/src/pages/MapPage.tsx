@@ -260,30 +260,37 @@ export default function MapPage() {
 
   return (
     <div className="space-y-4">
-      <h1 className="text-xl font-bold text-[var(--color-foreground)]">World Map</h1>
+      <div className="flex items-center justify-between">
+        <h1 className="text-xl font-bold text-[var(--color-foreground)]">World Map</h1>
+        <p className="text-xs text-[var(--color-muted-foreground)]">
+          800 × 800 grid · Click to inspect · Drag to pan
+        </p>
+      </div>
 
       <div className="flex flex-wrap items-start gap-4">
-        {/* Canvas */}
-        <div className="relative">
-          {isLoading && (
-            <div className="absolute inset-0 flex items-center justify-center rounded-lg bg-black/50 text-sm text-[var(--color-muted-foreground)]">
-              Loading map…
-            </div>
-          )}
-          <canvas
-            ref={canvasRef}
-            width={CANVAS_SIZE}
-            height={CANVAS_SIZE}
-            className="cursor-grab rounded-lg border border-[var(--color-border)] active:cursor-grabbing"
-            style={{ maxWidth: '100%', height: 'auto' }}
-            onMouseDown={handleMouseDown}
-            onMouseMove={handleMouseMove}
-            onMouseUp={handleMouseUp}
-            onMouseLeave={handleMouseUp}
-          />
-          <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-            Viewport: ({viewport.x1}, {viewport.y1}) — ({x2}, {y2}) · Click to inspect · Drag to pan
-          </p>
+        {/* Canvas — horizontally scrollable on small screens */}
+        <div className="min-w-0 flex-1 overflow-x-auto">
+          <div className="relative inline-block">
+            {isLoading && (
+              <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-black/60 text-sm text-white">
+                Loading map…
+              </div>
+            )}
+            <canvas
+              ref={canvasRef}
+              width={CANVAS_SIZE}
+              height={CANVAS_SIZE}
+              className="cursor-grab rounded-lg border border-[var(--color-border)] active:cursor-grabbing"
+              style={{ maxWidth: '100%', height: 'auto', display: 'block' }}
+              onMouseDown={handleMouseDown}
+              onMouseMove={handleMouseMove}
+              onMouseUp={handleMouseUp}
+              onMouseLeave={handleMouseUp}
+            />
+            <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+              Viewport: ({viewport.x1}, {viewport.y1}) — ({x2}, {y2})
+            </p>
+          </div>
         </div>
 
         {/* Side panel */}

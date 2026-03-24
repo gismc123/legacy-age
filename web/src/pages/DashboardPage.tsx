@@ -1,8 +1,8 @@
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { useGameStore } from '@/store/game.store';
-import { useQueue, useMarches, useCities } from '@/hooks/api.hooks';
-import { cn } from '@/lib/utils';
+import { useQueue, useMarches, useCities, useResources, useBuildings } from '@/hooks/api.hooks';
+import { cn, formatResource } from '@/lib/utils';
 import type { Notification } from '@/store/game.store';
 
 const NOTIFICATION_LABELS: Record<string, string> = {
@@ -45,8 +45,115 @@ function NotificationItem({ n }: { n: Notification }) {
   );
 }
 
+// Quick-action card shown when there's nothing happening
+function QuickActionCard({
+  title,
+  description,
+  linkTo,
+  linkLabel,
+  highlight,
+}: {
+  title: string;
+  description: string;
+  linkTo: string;
+  linkLabel: string;
+  highlight?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        'rounded-lg border p-4',
+        highlight
+          ? 'border-[var(--color-primary)]/50 bg-[var(--color-primary)]/10'
+          : 'border-[var(--color-border)] bg-[var(--color-card)]',
+      )}
+    >
+      <p className="text-sm font-semibold text-[var(--color-foreground)]">{title}</p>
+      <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">{description}</p>
+      <Link
+        to={linkTo}
+        className={cn(
+          'mt-3 inline-block rounded-md px-3 py-1.5 text-xs font-medium transition-opacity hover:opacity-90',
+          highlight
+            ? 'bg-[var(--color-primary)] text-[var(--color-primary-foreground)]'
+            : 'border border-[var(--color-border)] text-[var(--color-foreground)] hover:bg-[var(--color-muted)]',
+        )}
+      >
+        {linkLabel} →
+      </Link>
+    </div>
+  );
+}
+
+function ResourceSnapshot({ cityId }: { cityId: string }) {
+  const { data: resources } = useResources(cityId);
+  if (!resources) return null;
+
+  const items = [
+    { label: 'Food', value: resources.food, rate: resources.perTick.food },
+    { label: 'Wood', value: resources.wood, rate: resources.perTick.wood },
+    { label: 'Stone', value: resources.stone, rate: resources.perTick.stone },
+    { label: 'Iron', value: resources.iron, rate: resources.perTick.iron },
+    { label: 'Gold', value: resources.gold, rate: resources.perTick.gold },
+  ];
+
+  return (
+    <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-4">
+      <h2 className="mb-3 text-sm font-semibold text-[var(--color-foreground)]">Resources</h2>
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
+        {items.map((r) => (
+          <div key={r.label} className="rounded-md bg-[var(--color-muted)]/50 px-2 py-2 text-center">
+            <p className="text-xs text-[var(--color-muted-foreground)]">{r.label}</p>
+            <p className="mt-0.5 text-sm font-medium text-[var(--color-foreground)]">
+              {formatResource(r.value)}
+            </p>
+            <p className="text-[10px] text-[var(--color-muted-foreground)]">
+              +{r.rate.toFixed(1)}/t
+            </p>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function BuildingsSnapshot({ cityId }: { cityId: string }) {
+  const { data: buildings } = useBuildings(cityId);
+  if (!buildings || buildings.length === 0) return null;
+
+  return (
+    <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-4">
+      <div className="mb-3 flex items-center justify-between">
+        <h2 className="text-sm font-semibold text-[var(--color-foreground)]">Buildings</h2>
+        <Link to="/queue" className="text-xs text-[var(--color-primary)] hover:underline">
+          Upgrade →
+        </Link>
+      </div>
+      <div className="flex flex-wrap gap-2">
+        {buildings.map((b) => (
+          <div
+            key={b.id}
+            className="flex items-center gap-1.5 rounded-md border border-[var(--color-border)] px-2.5 py-1.5"
+          >
+            <span className="text-xs font-medium capitalize text-[var(--color-foreground)]">
+              {b.buildingType}
+            </span>
+            <span className="rounded bg-[var(--color-muted)] px-1 py-0.5 text-[10px] font-bold text-[var(--color-muted-foreground)]">
+              Lv{b.level}
+            </span>
+            {b.level < b.maxLevel && (
+              <span className="text-[10px] text-[var(--color-primary)]">↑ upgradeable</span>
+            )}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 export default function DashboardPage() {
   const cityId = useAuthStore((s) => s.cityId);
+  const username = useAuthStore((s) => s.username);
   const { data: cities } = useCities();
   const { data: queue, isLoading: queueLoading } = useQueue(cityId ?? '');
   const { data: marches, isLoading: marchesLoading } = useMarches(cityId ?? '');
@@ -56,17 +163,74 @@ export default function DashboardPage() {
   const activeMarches = marches?.filter((m) => m.phase !== 'completed') ?? [];
   const recentNotifications = notifications.slice(0, 5);
 
+  const hasActiveBuild = !!queue?.build;
+  const hasActiveResearch = !!queue?.research;
+  const nothingActive = !hasActiveBuild && !hasActiveResearch && activeMarches.length === 0;
+
   return (
     <div className="space-y-4">
       {/* City header */}
-      <div>
-        <h1 className="text-xl font-bold text-[var(--color-foreground)]">
-          {city ? `${city.name} (${city.coordX}, ${city.coordY})` : 'Dashboard'}
-        </h1>
-        {city?.isCapital && (
-          <span className="text-xs text-[var(--color-muted-foreground)]">Capital City</span>
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-xl font-bold text-[var(--color-foreground)]">
+            {city ? city.name : `Welcome back, ${username ?? 'Commander'}!`}
+          </h1>
+          {city && (
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              ({city.coordX}, {city.coordY})
+              {city.isCapital && ' · Capital City'}
+            </p>
+          )}
+        </div>
+        {city && (
+          <Link
+            to="/map"
+            className="rounded-md border border-[var(--color-border)] px-3 py-1.5 text-xs font-medium text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)]"
+          >
+            View on Map
+          </Link>
         )}
       </div>
+
+      {/* No city state */}
+      {!city && !cityId && (
+        <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-6 text-center">
+          <p className="text-sm text-[var(--color-muted-foreground)]">Loading your city data…</p>
+        </div>
+      )}
+
+      {/* Resources snapshot */}
+      {cityId && <ResourceSnapshot cityId={cityId} />}
+
+      {/* Quick actions — shown when the player has nothing active */}
+      {cityId && nothingActive && !queueLoading && !marchesLoading && (
+        <div>
+          <p className="mb-2 text-xs font-semibold uppercase tracking-wide text-[var(--color-muted-foreground)]">
+            What to do next
+          </p>
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <QuickActionCard
+              title="Upgrade a Building"
+              description="Upgrading your Farm, Sawmill, Quarry, or Mine increases resource production every tick."
+              linkTo="/queue"
+              linkLabel="Open Build Queue"
+              highlight
+            />
+            <QuickActionCard
+              title="Research a Technology"
+              description="Research improves combat, economy, and logistics. Start your first research now."
+              linkTo="/queue"
+              linkLabel="Open Research Queue"
+            />
+            <QuickActionCard
+              title="Explore the Map"
+              description="Your city is near the world center. Find barbarian camps (orange dots) to raid for loot."
+              linkTo="/map"
+              linkLabel="Open World Map"
+            />
+          </div>
+        </div>
+      )}
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
         {/* Left column: Queue + Marches */}
@@ -100,7 +264,15 @@ export default function DashboardPage() {
                     </p>
                   </div>
                 ) : (
-                  <p className="text-sm text-[var(--color-muted-foreground)]">No active build</p>
+                  <div className="flex items-center justify-between">
+                    <p className="text-sm text-[var(--color-muted-foreground)]">No active build</p>
+                    <Link
+                      to="/queue"
+                      className="rounded bg-[var(--color-primary)] px-2.5 py-1 text-xs text-[var(--color-primary-foreground)] hover:opacity-90"
+                    >
+                      Start build
+                    </Link>
+                  </div>
                 )}
                 <div className="mt-3 border-t border-[var(--color-border)] pt-3">
                   <p className="text-xs text-[var(--color-muted-foreground)]">Research</p>
@@ -115,7 +287,15 @@ export default function DashboardPage() {
                       <ProgressBar pct={queue.research.progressPct} />
                     </div>
                   ) : (
-                    <p className="mt-1 text-sm text-[var(--color-muted-foreground)]">No active research</p>
+                    <div className="mt-1 flex items-center justify-between">
+                      <p className="text-sm text-[var(--color-muted-foreground)]">No active research</p>
+                      <Link
+                        to="/queue"
+                        className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-foreground)] hover:bg-[var(--color-muted)]"
+                      >
+                        Start research
+                      </Link>
+                    </div>
                   )}
                 </div>
               </>
@@ -143,7 +323,15 @@ export default function DashboardPage() {
                 <div className="h-3 w-3/4 animate-pulse rounded bg-[var(--color-muted)]" />
               </div>
             ) : activeMarches.length === 0 ? (
-              <p className="text-sm text-[var(--color-muted-foreground)]">No active marches</p>
+              <div className="flex items-center justify-between">
+                <p className="text-sm text-[var(--color-muted-foreground)]">No active marches</p>
+                <Link
+                  to="/army"
+                  className="rounded border border-[var(--color-border)] px-2.5 py-1 text-xs text-[var(--color-foreground)] hover:bg-[var(--color-muted)]"
+                >
+                  Send march
+                </Link>
+              </div>
             ) : (
               <ul className="space-y-2">
                 {activeMarches.map((m) => (
@@ -167,6 +355,9 @@ export default function DashboardPage() {
               </ul>
             )}
           </div>
+
+          {/* Buildings snapshot */}
+          {cityId && <BuildingsSnapshot cityId={cityId} />}
         </div>
 
         {/* Right column: Notifications */}
@@ -175,7 +366,30 @@ export default function DashboardPage() {
             Recent Events
           </h2>
           {recentNotifications.length === 0 ? (
-            <p className="text-sm text-[var(--color-muted-foreground)]">No recent events</p>
+            <div className="space-y-3">
+              <p className="text-sm text-[var(--color-muted-foreground)]">No recent events</p>
+              <div className="border-t border-[var(--color-border)] pt-3">
+                <p className="mb-2 text-xs text-[var(--color-muted-foreground)]">Quick links</p>
+                <nav className="space-y-1">
+                  {[
+                    { to: '/queue', label: 'Build Queue' },
+                    { to: '/map', label: 'World Map' },
+                    { to: '/army', label: 'Army & Marches' },
+                    { to: '/battles', label: 'Battle Reports' },
+                    { to: '/settings', label: 'Settings' },
+                  ].map(({ to, label }) => (
+                    <Link
+                      key={to}
+                      to={to}
+                      className="flex items-center justify-between rounded-md px-2 py-1.5 text-xs text-[var(--color-muted-foreground)] transition-colors hover:bg-[var(--color-muted)] hover:text-[var(--color-foreground)]"
+                    >
+                      {label}
+                      <span>→</span>
+                    </Link>
+                  ))}
+                </nav>
+              </div>
+            </div>
           ) : (
             <ul className="space-y-1">
               {recentNotifications.map((n) => (

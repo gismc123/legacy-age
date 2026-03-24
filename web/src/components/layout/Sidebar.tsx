@@ -6,6 +6,7 @@ import {
   ListOrdered,
   Sword,
   ScrollText,
+  Settings,
   LogOut,
   Bell,
 } from 'lucide-react';
@@ -19,6 +20,7 @@ const NAV_ITEMS = [
   { to: '/queue', label: 'Queue', icon: ListOrdered },
   { to: '/army', label: 'Army', icon: Sword },
   { to: '/battles', label: 'Battles', icon: ScrollText },
+  { to: '/settings', label: 'Settings', icon: Settings },
 ] as const;
 
 const NOTIFICATION_TYPE_LABELS: Record<string, string> = {

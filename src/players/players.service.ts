@@ -1,4 +1,10 @@
-import { ConflictException, Injectable, ServiceUnavailableException } from '@nestjs/common';
+import {
+  BadRequestException,
+  ConflictException,
+  Injectable,
+  ServiceUnavailableException,
+  UnauthorizedException,
+} from '@nestjs/common';
 import { DataSource } from 'typeorm';
 import * as bcrypt from 'bcryptjs';
 import { calcProdPerTick, STARTER_RESOURCES } from '../buildings/resource-calculus';
@@ -32,7 +38,7 @@ export class PlayersService {
     private readonly mapService: MapService,
   ) {}
 
-  async register(username: string, email: string, password: string) {
+  async register(username: string, email: string, password: string, preferredCityName?: string) {
     // Pre-transaction uniqueness pre-check (advisory — DB enforces with constraint)
     const [existing] = await this.dataSource.query<Array<{ cnt: string }>>(
       `SELECT COUNT(*) AS cnt FROM players WHERE username = $1 OR email = $2`,
@@ -70,7 +76,7 @@ export class PlayersService {
           const playerId: string = playerRows[0].id;
 
           // Step 2: Insert city at the candidate coordinate
-          const cityName = `${username}'s City`;
+          const cityName = preferredCityName?.trim() || `${username}'s City`;
           const cityRows = await em.query<Array<{ id: string }>>(
             `INSERT INTO cities (player_id, name, coord_x, coord_y, is_capital)
              VALUES ($1, $2, $3, $4, true)
@@ -177,6 +183,41 @@ export class PlayersService {
       Array<{ id: string; username: string; email: string; created_at: string }>
     >(`SELECT id, username, email, created_at FROM players WHERE id = $1`, [playerId]);
     return rows[0] ?? null;
+  }
+
+  async updateProfile(
+    playerId: string,
+    opts: { email?: string; currentPassword?: string; newPassword?: string },
+  ) {
+    if (opts.newPassword) {
+      if (!opts.currentPassword) {
+        throw new BadRequestException('currentPassword is required to set a new password');
+      }
+      const rows = await this.dataSource.query<Array<{ password_hash: string }>>(
+        `SELECT password_hash FROM players WHERE id = $1`,
+        [playerId],
+      );
+      if (!rows[0]) throw new UnauthorizedException();
+      const valid = await bcrypt.compare(opts.currentPassword, rows[0].password_hash);
+      if (!valid) throw new UnauthorizedException('Current password is incorrect');
+      const newHash = await bcrypt.hash(opts.newPassword, BCRYPT_COST);
+      await this.dataSource.query(`UPDATE players SET password_hash = $1 WHERE id = $2`, [
+        newHash,
+        playerId,
+      ]);
+    }
+    if (opts.email) {
+      const [conflict] = await this.dataSource.query<Array<{ cnt: string }>>(
+        `SELECT COUNT(*) AS cnt FROM players WHERE email = $1 AND id != $2`,
+        [opts.email, playerId],
+      );
+      if (Number(conflict.cnt) > 0) throw new ConflictException('Email already in use');
+      await this.dataSource.query(`UPDATE players SET email = $1 WHERE id = $2`, [
+        opts.email,
+        playerId,
+      ]);
+    }
+    return this.findById(playerId);
   }
 
   async getMyResearch(playerId: string) {

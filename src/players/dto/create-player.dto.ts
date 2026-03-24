@@ -1,5 +1,5 @@
-import { ApiProperty } from '@nestjs/swagger';
-import { IsEmail, IsString, Matches, MaxLength, MinLength } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
+import { IsEmail, IsOptional, IsString, Matches, MaxLength, MinLength } from 'class-validator';
 
 export class CreatePlayerDto {
   @ApiProperty({
@@ -36,4 +36,15 @@ export class CreatePlayerDto {
   @MinLength(8)
   @MaxLength(72) // bcrypt hard limit
   password!: string;
+
+  @ApiPropertyOptional({
+    description: 'Name for the starter city (1–40 characters). Defaults to "{username}\'s City".',
+    example: 'Iron Hold',
+    type: String,
+  })
+  @IsOptional()
+  @IsString()
+  @MinLength(1)
+  @MaxLength(40)
+  cityName?: string;
 }
