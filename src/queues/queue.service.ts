@@ -509,6 +509,114 @@ export class QueueService {
     }
   }
 
+  // ── Buildings & Research listing ───────────────────────────────────────────
+
+  async getCityBuildings(playerId: string, cityId: string) {
+    await this._assertCityOwnership(cityId, playerId);
+
+    const costScale = this.globalConfig.get<number>('economy.cost_scale_factor');
+    const durationScale = this.globalConfig.get<number>('economy.duration_scale_factor');
+
+    const rows = await this.dataSource.query<
+      Array<{
+        id: string;
+        slug: string;
+        level: number;
+        max_level: number;
+        base_time: number;
+        base_cost_food: number;
+        base_cost_wood: number;
+        base_cost_stone: number;
+        base_cost_iron: number;
+        base_cost_gold: number;
+      }>
+    >(
+      `SELECT b.id, bt.slug, b.level, bt.max_level, bt.base_time,
+              bt.base_cost_food, bt.base_cost_wood, bt.base_cost_stone, bt.base_cost_iron, bt.base_cost_gold
+       FROM buildings b
+       JOIN building_types bt ON bt.id = b.building_type_id
+       WHERE b.city_id = $1
+       ORDER BY bt.slug`,
+      [cityId],
+    );
+
+    return rows.map((b) => {
+      const targetLevel = b.level + 1;
+      const atMax = b.level >= b.max_level;
+      return {
+        id: b.id,
+        buildingType: b.slug,
+        level: b.level,
+        maxLevel: b.max_level,
+        nextLevelCost: atMax
+          ? undefined
+          : {
+              food: calcBuildCost(b.base_cost_food, targetLevel, costScale),
+              wood: calcBuildCost(b.base_cost_wood, targetLevel, costScale),
+              stone: calcBuildCost(b.base_cost_stone, targetLevel, costScale),
+              iron: calcBuildCost(b.base_cost_iron, targetLevel, costScale),
+              gold: calcBuildCost(b.base_cost_gold, targetLevel, costScale),
+            },
+        nextLevelDurationTicks: atMax
+          ? undefined
+          : calcBuildDuration(b.base_time, targetLevel, durationScale),
+      };
+    });
+  }
+
+  async getCityResearch(playerId: string, cityId: string) {
+    await this._assertCityOwnership(cityId, playerId);
+
+    const costScale = this.globalConfig.get<number>('economy.cost_scale_factor');
+    const durationScale = this.globalConfig.get<number>('economy.duration_scale_factor');
+
+    const rows = await this.dataSource.query<
+      Array<{
+        slug: string;
+        label: string;
+        max_level: number;
+        base_time: number;
+        base_cost_food: number;
+        base_cost_wood: number;
+        base_cost_stone: number;
+        base_cost_iron: number;
+        base_cost_gold: number;
+        current_level: number;
+      }>
+    >(
+      `SELECT rt.slug, rt.label, rt.max_level, rt.base_time,
+              rt.base_cost_food, rt.base_cost_wood, rt.base_cost_stone, rt.base_cost_iron, rt.base_cost_gold,
+              COALESCE(rl.level, 0) AS current_level
+       FROM research_types rt
+       LEFT JOIN research_levels rl ON rl.research_type_id = rt.id AND rl.player_id = $1
+       ORDER BY rt.slug`,
+      [playerId],
+    );
+
+    return rows.map((r) => {
+      const targetLevel = r.current_level + 1;
+      const atMax = r.current_level >= r.max_level;
+      return {
+        slug: r.slug,
+        label: r.label,
+        level: r.current_level,
+        maxLevel: r.max_level,
+        nextLevelCost: atMax
+          ? undefined
+          : {
+              food: calcBuildCost(r.base_cost_food, targetLevel, costScale),
+              wood: calcBuildCost(r.base_cost_wood, targetLevel, costScale),
+              stone: calcBuildCost(r.base_cost_stone, targetLevel, costScale),
+              iron: calcBuildCost(r.base_cost_iron, targetLevel, costScale),
+              gold: calcBuildCost(r.base_cost_gold, targetLevel, costScale),
+            },
+        nextLevelDurationTicks: atMax
+          ? undefined
+          : calcBuildDuration(r.base_time, targetLevel, durationScale),
+      };
+    });
+  }
+
   // ── Private helpers ────────────────────────────────────────────────────────
 
   private async _assertCityOwnership(cityId: string, playerId: string): Promise<void> {

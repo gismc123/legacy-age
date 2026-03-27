@@ -16,13 +16,20 @@ export class CitiesService {
   constructor(private readonly dataSource: DataSource) {}
 
   async findByPlayer(playerId: string) {
-    return this.dataSource.query<CityRow[]>(
+    const rows = await this.dataSource.query<CityRow[]>(
       `SELECT id, player_id, name, coord_x, coord_y, is_capital, created_at
        FROM cities
        WHERE player_id = $1
        ORDER BY created_at ASC`,
       [playerId],
     );
+    return rows.map((r) => ({
+      id: r.id,
+      name: r.name,
+      coordX: r.coord_x,
+      coordY: r.coord_y,
+      isCapital: r.is_capital,
+    }));
   }
 
   async findOne(cityId: string, playerId: string) {

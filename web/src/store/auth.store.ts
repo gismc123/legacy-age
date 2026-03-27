@@ -17,7 +17,7 @@ interface AuthState {
   refreshToken: string | null;
   /** Authenticated player's username */
   username: string | null;
-  /** Player's active city ID (set after login via /v1/me/cities) */
+  /** Player's active city ID (set after login via /v1/cities) */
   cityId: string | null;
   /** Whether a refresh is currently in flight */
   refreshing: boolean;

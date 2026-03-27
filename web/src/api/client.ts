@@ -216,7 +216,7 @@ export interface MarchRequest {
 export const apiClient = {
   // Auth / Player
   getMe: () => api.get<PlayerMe>('/me'),
-  getMyCities: () => api.get<CityListItem[]>('/me/cities'),
+  getMyCities: () => api.get<CityListItem[]>('/cities'),
 
   // Resources
   getResources: (cityId: string) =>
@@ -250,13 +250,13 @@ export const apiClient = {
 
   // Build queue mutations
   startBuild: (cityId: string, buildingType: string) =>
-    api.post<CityQueue>(`/cities/${cityId}/build`, { buildingType }),
+    api.post<CityQueue>(`/cities/${cityId}/build`, { buildingTypeSlug: buildingType }),
   cancelBuild: (cityId: string, queueItemId: string) =>
     api.delete<CancelResult>(`/cities/${cityId}/build/${queueItemId}`),
 
   // Research queue mutations
   startResearch: (cityId: string, researchType: string) =>
-    api.post<CityQueue>(`/cities/${cityId}/research`, { researchType }),
+    api.post<CityQueue>(`/cities/${cityId}/research`, { researchTypeSlug: researchType }),
 
   // March mutations
   sendMarch: (cityId: string, body: MarchRequest) =>

@@ -61,15 +61,18 @@ export class ResourcesService {
     const ledger = ledgerRows[0];
 
     return {
-      balances: {
-        food: ledger.food,
-        wood: ledger.wood,
-        stone: ledger.stone,
-        iron: ledger.iron,
-        gold: ledger.gold,
-        updatedAt: ledger.updated_at,
+      food: parseFloat(ledger.food),
+      wood: parseFloat(ledger.wood),
+      stone: parseFloat(ledger.stone),
+      iron: parseFloat(ledger.iron),
+      gold: parseFloat(ledger.gold),
+      perTick: {
+        food: parseFloat(rates.food),
+        wood: parseFloat(rates.wood),
+        stone: parseFloat(rates.stone),
+        iron: parseFloat(rates.iron),
+        gold: 0,
       },
-      perTick: rates,
     };
   }
 }

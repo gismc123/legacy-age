@@ -67,6 +67,31 @@ export class QueueController {
     return this.queueService.enqueueBuild(player.sub, cityId, dto.buildingTypeSlug);
   }
 
+  @Get(':cityId/buildings')
+  @ApiOperation({ summary: 'List all buildings in a city with current level and next-level cost' })
+  @ApiParam({ name: 'cityId', type: String, description: 'City UUID' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
+  @ApiNotFoundResponse({ description: 'City not found' })
+  @ApiForbiddenResponse({ description: 'City does not belong to the authenticated player' })
+  getBuildings(
+    @Param('cityId', ParseUUIDPipe) cityId: string,
+    @CurrentPlayer() player: JwtPayload,
+  ) {
+    return this.queueService.getCityBuildings(player.sub, cityId);
+  }
+
+  @Get(':cityId/research')
+  @ApiOperation({
+    summary: "List all research types with the player's current level and next-level cost",
+  })
+  @ApiParam({ name: 'cityId', type: String, description: 'City UUID' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
+  @ApiNotFoundResponse({ description: 'City not found' })
+  @ApiForbiddenResponse({ description: 'City does not belong to the authenticated player' })
+  getResearch(@Param('cityId', ParseUUIDPipe) cityId: string, @CurrentPlayer() player: JwtPayload) {
+    return this.queueService.getCityResearch(player.sub, cityId);
+  }
+
   @Get(':cityId/queue')
   @ApiOperation({ summary: 'Get the active build and research queue status for a city' })
   @ApiParam({ name: 'cityId', type: String, description: 'City UUID' })
