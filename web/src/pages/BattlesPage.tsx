@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
-import { useBattles } from '@/hooks/api.hooks';
+import { useBattles, useMyBattles } from '@/hooks/api.hooks';
 import { cn, formatResource } from '@/lib/utils';
 import type { BattleReport } from '@/types/api';
 
@@ -130,13 +130,20 @@ const TABS: { id: OutcomeFilter; label: string }[] = [
 
 const PAGE_SIZE = 20;
 
+type SourceTab = 'city' | 'all';
+
 export default function BattlesPage() {
   const cityId = useAuthStore((s) => s.cityId);
   const myUsername = useAuthStore((s) => s.username);
+  const [sourceTab, setSourceTab] = useState<SourceTab>('city');
   const [activeTab, setActiveTab] = useState<OutcomeFilter>('all');
   const [page, setPage] = useState(1);
 
-  const { data, isLoading, isError } = useBattles(cityId ?? '', { page, limit: PAGE_SIZE });
+  const cityQuery = useBattles(cityId ?? '', { page, limit: PAGE_SIZE });
+  const allQuery = useMyBattles(page, PAGE_SIZE);
+
+  const { data, isLoading, isError } =
+    sourceTab === 'city' ? cityQuery : allQuery;
 
   // Client-side filter within current page results
   const filteredItems = (data?.items ?? []).filter((b) => matchesFilter(b, activeTab, myUsername));
@@ -155,7 +162,26 @@ export default function BattlesPage() {
     <div className="space-y-4">
       <h1 className="text-xl font-bold text-[var(--color-foreground)]">Battles</h1>
 
-      {/* Filter tabs */}
+      {/* Source tabs — This City vs All Cities */}
+      <div className="flex gap-1 border-b border-[var(--color-border)]">
+        {(['city', 'all'] as SourceTab[]).map((src) => (
+          <button
+            key={src}
+            type="button"
+            onClick={() => { setSourceTab(src); setPage(1); }}
+            className={cn(
+              'px-4 py-2 text-sm font-medium transition-colors',
+              sourceTab === src
+                ? 'border-b-2 border-[var(--color-primary)] text-[var(--color-primary)]'
+                : 'text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)]',
+            )}
+          >
+            {src === 'city' ? 'This City' : 'All Cities'}
+          </button>
+        ))}
+      </div>
+
+      {/* Outcome filter tabs */}
       <div className="flex gap-1 border-b border-[var(--color-border)]">
         {TABS.map((tab) => (
           <button

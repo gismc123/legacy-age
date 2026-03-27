@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from 'react';
 import { useLocation } from 'react-router-dom';
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/auth.store';
-import { useArmy, useMarches, useCities } from '@/hooks/api.hooks';
+import { useArmy, useMarches, useCities, useCell } from '@/hooks/api.hooks';
 import { apiClient } from '@/api/client';
 import { cn, formatResource } from '@/lib/utils';
 import type { MarchDetail } from '@/types/api';
+import { TrainUnitsCard } from '@/components/game/TrainUnitsCard';
+import { HospitalCard } from '@/components/game/HospitalCard';
+import { MarchDetailPanel } from '@/components/game/MarchDetailPanel';
 
 // ---------------------------------------------------------------------------
 // Unit stats (client-side reference data)
@@ -132,7 +135,13 @@ function GarrisonTable({ army }: { army: Record<string, number> }) {
 // Active Marches List
 // ---------------------------------------------------------------------------
 
-function MarchesList({ marches }: { marches: MarchDetail[] }) {
+function MarchesList({
+  marches,
+  onSelect,
+}: {
+  marches: MarchDetail[];
+  onSelect: (id: string) => void;
+}) {
   const active = marches.filter((m) => m.phase !== 'completed');
 
   if (active.length === 0) {
@@ -147,31 +156,35 @@ function MarchesList({ marches }: { marches: MarchDetail[] }) {
           : 0;
 
         return (
-          <li
-            key={m.id}
-            className="rounded-md border border-[var(--color-border)] px-3 py-2 text-sm"
-          >
-            <div className="flex items-center gap-2">
-              <span className={cn(
-                'rounded px-1.5 py-0.5 text-xs font-medium',
-                m.phase === 'outgoing'
-                  ? 'bg-blue-900/50 text-blue-300'
-                  : 'bg-green-900/50 text-green-300',
-              )}>
-                {m.phase === 'outgoing' ? 'Outgoing' : 'Returning'}
-              </span>
-              <span className="font-medium">
-                ({m.targetX}, {m.targetY})
-              </span>
-              <span className="text-[var(--color-muted-foreground)]">
-                · {m.ticksRemaining} tick{m.ticksRemaining !== 1 ? 's' : ''} remaining
-              </span>
-            </div>
-            {m.phase === 'returning' && totalLoot > 0 && (
-              <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
-                Returning with {formatResource(totalLoot)} total loot
-              </p>
-            )}
+          <li key={m.id}>
+            <button
+              type="button"
+              onClick={() => { onSelect(m.id); }}
+              className="w-full rounded-md border border-[var(--color-border)] px-3 py-2 text-left text-sm transition-colors hover:border-[var(--color-primary)]/50 hover:bg-[var(--color-muted)]"
+            >
+              <div className="flex items-center gap-2">
+                <span className={cn(
+                  'rounded px-1.5 py-0.5 text-xs font-medium',
+                  m.phase === 'outgoing'
+                    ? 'bg-blue-900/50 text-blue-300'
+                    : 'bg-green-900/50 text-green-300',
+                )}>
+                  {m.phase === 'outgoing' ? 'Outgoing' : 'Returning'}
+                </span>
+                <span className="font-medium">
+                  ({m.targetX}, {m.targetY})
+                </span>
+                <span className="text-[var(--color-muted-foreground)]">
+                  · {m.ticksRemaining} tick{m.ticksRemaining !== 1 ? 's' : ''} remaining
+                </span>
+                <span className="ml-auto text-xs text-[var(--color-muted-foreground)]">Details →</span>
+              </div>
+              {m.phase === 'returning' && totalLoot > 0 && (
+                <p className="mt-1 text-xs text-[var(--color-muted-foreground)]">
+                  Returning with {formatResource(totalLoot)} total loot
+                </p>
+              )}
+            </button>
           </li>
         );
       })}
@@ -208,12 +221,10 @@ function SendMarchForm({ cityId, cityX, cityY, army, prefilledTarget }: SendMarc
   const [error, setError] = useState<string | null>(null);
 
   // Cell lookup
-  const { data: lookupCell, isFetching: lookupFetching } = useQuery({
-    queryKey: ['cell', lookupCoords?.x, lookupCoords?.y],
-    queryFn: () => apiClient.getCell(lookupCoords!.x, lookupCoords!.y),
-    enabled: lookupCoords !== null,
-    staleTime: 60_000,
-  });
+  const { data: lookupCell, isFetching: lookupFetching } = useCell(
+    lookupCoords?.x ?? null,
+    lookupCoords?.y ?? null,
+  );
 
   const sendMarchMutation = useMutation({
     mutationFn: () => {
@@ -296,10 +307,38 @@ function SendMarchForm({ cityId, cityX, cityY, army, prefilledTarget }: SendMarc
 
       {/* Cell lookup result */}
       {lookupCell && (
-        <div className="rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-xs text-[var(--color-muted-foreground)]">
-          ({lookupCell.x}, {lookupCell.y}) — {lookupCell.terrain}
-          {lookupCell.occupant && (
-            <span> · <span className="text-[var(--color-foreground)]">{lookupCell.occupant.cityName}</span> ({lookupCell.occupant.ownerUsername})</span>
+        <div className="space-y-1.5 rounded-md border border-[var(--color-border)] bg-[var(--color-muted)] px-3 py-2 text-xs text-[var(--color-muted-foreground)]">
+          <p>
+            <span className="font-medium text-[var(--color-foreground)]">
+              ({lookupCell.x}, {lookupCell.y})
+            </span>
+            {' — '}
+            <span className="capitalize">{lookupCell.terrain}</span>
+            {lookupCell.resourceBonus && (
+              <span className="ml-1">
+                (+{lookupCell.resourceBonus.pct}% {lookupCell.resourceBonus.type})
+              </span>
+            )}
+          </p>
+          {lookupCell.occupant ? (
+            <p>
+              <span className="font-medium text-[var(--color-foreground)]">{lookupCell.occupant.cityName}</span>
+              {' '}({lookupCell.occupant.ownerUsername})
+            </p>
+          ) : (
+            <p>Unoccupied</p>
+          )}
+          <p>
+            Distance:{' '}
+            {Math.round(
+              Math.sqrt((lookupCell.x - cityX) ** 2 + (lookupCell.y - cityY) ** 2) * 10,
+            ) / 10}{' '}
+            cells from your city
+          </p>
+          {(!lookupCell.isBuildable || lookupCell.terrain === 'lake') && (
+            <p className="font-medium text-[var(--color-destructive)]">
+              ⚠ Cannot march to this terrain
+            </p>
           )}
         </div>
       )}
@@ -388,6 +427,7 @@ export default function ArmyPage() {
   const { data: marches, isLoading: marchesLoading } = useMarches(cityId ?? '');
   const location = useLocation();
   const prefilledTarget = (location.state as { targetX: number; targetY: number } | null) ?? null;
+  const [selectedMarchId, setSelectedMarchId] = useState<string | null>(null);
 
   const city = cities?.[0];
 
@@ -425,11 +465,17 @@ export default function ArmyPage() {
         {marchesLoading ? (
           <div className="h-3 animate-pulse rounded bg-[var(--color-muted)]" />
         ) : marches ? (
-          <MarchesList marches={marches} />
+          <MarchesList marches={marches} onSelect={setSelectedMarchId} />
         ) : (
           <p className="text-sm text-[var(--color-muted-foreground)]">Failed to load marches</p>
         )}
       </div>
+
+      {/* Hospital */}
+      <HospitalCard />
+
+      {/* Train Units */}
+      <TrainUnitsCard />
 
       {/* Send March */}
       <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-5">
@@ -448,6 +494,14 @@ export default function ArmyPage() {
           </p>
         )}
       </div>
+
+      {/* March detail panel */}
+      {selectedMarchId && (
+        <MarchDetailPanel
+          marchId={selectedMarchId}
+          onClose={() => { setSelectedMarchId(null); }}
+        />
+      )}
     </div>
   );
 }

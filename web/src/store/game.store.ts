@@ -31,22 +31,18 @@ interface GameState {
   wsConnected: boolean;
   /** In-session notification feed (not persisted) */
   notifications: Notification[];
-  /** ID of the currently selected city (null until cities are loaded) */
-  activeCityId: string | null;
 
   setCurrentTick: (tick: number) => void;
   setWsConnected: (connected: boolean) => void;
   addNotification: (notification: Omit<Notification, 'id' | 'seenAt'>) => void;
   markNotificationSeen: (id: string) => void;
   clearNotifications: () => void;
-  setActiveCityId: (id: string) => void;
 }
 
 export const useGameStore = create<GameState>()((set) => ({
   currentTick: null,
   wsConnected: false,
   notifications: [],
-  activeCityId: null,
 
   setCurrentTick(tick) {
     set({ currentTick: tick });
@@ -71,9 +67,5 @@ export const useGameStore = create<GameState>()((set) => ({
 
   clearNotifications() {
     set({ notifications: [] });
-  },
-
-  setActiveCityId(id) {
-    set({ activeCityId: id });
   },
 }));

@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 
@@ -36,6 +37,14 @@ export default function OnboardingPage() {
   const username = useAuthStore((s) => s.username);
   const state = location.state as LocationState | undefined;
   const city = state?.city;
+
+  useEffect(() => {
+    if (!city) {
+      void navigate('/dashboard', { replace: true });
+    }
+  }, [city, navigate]);
+
+  if (!city) return null;
 
   return (
     <div className="flex min-h-screen items-center justify-center bg-[var(--color-background)] px-4">

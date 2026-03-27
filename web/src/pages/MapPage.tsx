@@ -1,10 +1,9 @@
 import { useRef, useEffect, useState, useCallback } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { useQuery } from '@tanstack/react-query';
-import { useMap, useCities } from '@/hooks/api.hooks';
-import { apiClient } from '@/api/client';
+import { useMap, useCities, useCell } from '@/hooks/api.hooks';
 import { cn } from '@/lib/utils';
 import type { CellDetail } from '@/types/api';
+import { MapSearchPanel } from '@/components/game/MapSearchPanel';
 
 // ---------------------------------------------------------------------------
 // Constants
@@ -110,6 +109,18 @@ function CellTooltip({ cell, ownCityId, onMarchHere }: CellTooltipProps) {
       <p className="font-medium text-[var(--color-foreground)]">
         ({cell.x}, {cell.y}) — {terrainLabel}{bonusLabel}
       </p>
+      <p className="mt-1 flex items-center gap-1.5">
+        <span
+          className={cn(
+            'rounded px-1.5 py-0.5 text-xs font-medium',
+            cell.isBuildable
+              ? 'bg-green-900/50 text-green-300'
+              : 'bg-[var(--color-muted)] text-[var(--color-muted-foreground)]',
+          )}
+        >
+          {cell.isBuildable ? 'Buildable' : 'Not buildable'}
+        </span>
+      </p>
       {cell.occupant ? (
         <p className="mt-1 text-[var(--color-muted-foreground)]">
           <span className="font-medium text-[var(--color-foreground)]">{cell.occupant.cityName}</span>
@@ -173,18 +184,16 @@ export default function MapPage() {
   const x2 = Math.min(799, viewport.x1 + VIEWPORT_CELLS - 1);
   const y2 = Math.min(799, viewport.y1 + VIEWPORT_CELLS - 1);
 
-  const { data: mapCells, isLoading } = useMap(viewport.x1, viewport.y1, x2, y2);
+  const { data: mapCells, isLoading, isError, refetch } = useMap(viewport.x1, viewport.y1, x2, y2);
 
   // Selected cell state
   const [selectedCell, setSelectedCell] = useState<{ x: number; y: number } | null>(null);
 
   // On-demand cell detail query
-  const { data: cellDetail, isFetching: cellFetching } = useQuery({
-    queryKey: ['cell', selectedCell?.x, selectedCell?.y],
-    queryFn: () => apiClient.getCell(selectedCell!.x, selectedCell!.y),
-    enabled: selectedCell !== null,
-    staleTime: 5_000,
-  });
+  const { data: cellDetail, isFetching: cellFetching } = useCell(
+    selectedCell?.x ?? null,
+    selectedCell?.y ?? null,
+  );
 
   // Drag state
   const dragRef = useRef<{
@@ -200,6 +209,7 @@ export default function MapPage() {
     if (city) {
       const cx = Math.max(0, Math.min(799 - VIEWPORT_CELLS + 1, city.coordX - Math.floor(VIEWPORT_CELLS / 2)));
       const cy = Math.max(0, Math.min(799 - VIEWPORT_CELLS + 1, city.coordY - Math.floor(VIEWPORT_CELLS / 2)));
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setViewport({ x1: cx, y1: cy });
     }
   }, [city]);
@@ -258,6 +268,13 @@ export default function MapPage() {
     void navigate('/army', { state: { targetX: x, targetY: y } });
   }
 
+  function handleJumpTo(x: number, y: number) {
+    const nx = Math.max(0, Math.min(800 - VIEWPORT_CELLS, x - Math.floor(VIEWPORT_CELLS / 2)));
+    const ny = Math.max(0, Math.min(800 - VIEWPORT_CELLS, y - Math.floor(VIEWPORT_CELLS / 2)));
+    setViewport({ x1: nx, y1: ny });
+    setSelectedCell({ x, y });
+  }
+
   return (
     <div className="space-y-4">
       <div className="flex items-center justify-between">
@@ -274,6 +291,23 @@ export default function MapPage() {
             {isLoading && (
               <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-black/60 text-sm text-white">
                 Loading map…
+              </div>
+            )}
+            {isError && !isLoading && (
+              <div className="absolute inset-0 z-10 flex flex-col items-center justify-center gap-3 rounded-lg bg-black/70 text-sm text-white">
+                <p>Could not load map. Check your connection.</p>
+                <button
+                  type="button"
+                  onClick={() => { void refetch(); }}
+                  className="rounded-md border border-white/40 px-4 py-1.5 text-sm hover:bg-white/10"
+                >
+                  Retry
+                </button>
+              </div>
+            )}
+            {!isLoading && !isError && mapCells && mapCells.length === 0 && (
+              <div className="absolute inset-0 z-10 flex items-center justify-center rounded-lg bg-black/60 text-sm text-white">
+                No terrain data for this area
               </div>
             )}
             <canvas
@@ -349,6 +383,13 @@ export default function MapPage() {
               Jump to my city ({city.coordX}, {city.coordY})
             </button>
           )}
+
+          {/* Find Cell search panel */}
+          <MapSearchPanel
+            defaultCx={city?.coordX ?? 400}
+            defaultCy={city?.coordY ?? 400}
+            onJumpTo={handleJumpTo}
+          />
         </div>
       </div>
     </div>

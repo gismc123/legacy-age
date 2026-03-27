@@ -52,6 +52,18 @@ function ResourceBar() {
   );
 }
 
+function TickCounter() {
+  const currentTick = useGameStore((s) => s.currentTick);
+  return (
+    <span
+      className="text-xs text-[var(--color-muted-foreground)]"
+      title="The game advances every 30 seconds. Resource production, march arrivals, and battle results are processed each tick."
+    >
+      Tick #{currentTick === null ? '–' : currentTick}
+    </span>
+  );
+}
+
 function SocketIndicator() {
   const wsConnected = useGameStore((s) => s.wsConnected);
 
@@ -82,6 +94,7 @@ export function TopBar() {
   return (
     <header className="flex h-14 items-center justify-between border-b border-[var(--color-border)] bg-[var(--color-card)] px-4">
       <ResourceBar />
+      <TickCounter />
       <SocketIndicator />
     </header>
   );

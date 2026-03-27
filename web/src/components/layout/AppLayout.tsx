@@ -27,7 +27,7 @@ import { useGameStore } from '@/store/game.store';
 function CityInitializer() {
   const cityId = useAuthStore((s) => s.cityId);
   const setCityId = useAuthStore((s) => s.setCityId);
-  const { data: cities } = useCities();
+  const { data: cities } = useCities({ enabled: !cityId });
 
   useEffect(() => {
     if (!cityId && cities && cities.length > 0) {
@@ -43,7 +43,7 @@ function ReconnectBanner() {
   if (wsConnected) return null;
   return (
     <div className="bg-yellow-900/40 px-4 py-1.5 text-center text-xs text-yellow-300">
-      ⚠ Real-time updates paused — reconnecting... (data may be slightly delayed)
+      ⚠ Disconnected — tick events paused. Resource display may be stale. Reconnecting…
     </div>
   );
 }

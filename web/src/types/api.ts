@@ -80,6 +80,20 @@ export interface CityQueue {
   research: QueueItem | null;
 }
 
+export interface TrainingQueueItem {
+  queueItemId: string;
+  unitSlug: string;
+  count: number;
+  ticksTotal: number;
+  ticksRemaining: number;
+  progressPct: number;
+  estimatedCompletionAt: string;
+}
+
+export interface TrainingQueueResponse {
+  training: TrainingQueueItem | null;
+}
+
 export interface CancelResult {
   refunded: ResourceSet;
 }

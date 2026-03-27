@@ -218,6 +218,7 @@ export class QueueService {
         : null,
       research: researchItem
         ? {
+            queueItemId: researchItem.queue_item_id,
             researchType: researchItem.research_type,
             targetLevel: researchItem.target_level,
             ticksTotal: researchItem.ticks_total,

@@ -1,7 +1,7 @@
 import { Link } from 'react-router-dom';
 import { useAuthStore } from '@/store/auth.store';
 import { useGameStore } from '@/store/game.store';
-import { useQueue, useMarches, useCities, useResources, useBuildings } from '@/hooks/api.hooks';
+import { useQueue, useMarches, useCities, useResources, useBuildings, useArmy, useBattles } from '@/hooks/api.hooks';
 import { cn, formatResource } from '@/lib/utils';
 import type { Notification } from '@/store/game.store';
 
@@ -154,9 +154,12 @@ function BuildingsSnapshot({ cityId }: { cityId: string }) {
 export default function DashboardPage() {
   const cityId = useAuthStore((s) => s.cityId);
   const username = useAuthStore((s) => s.username);
+  const currentTick = useGameStore((s) => s.currentTick);
   const { data: cities } = useCities();
   const { data: queue, isLoading: queueLoading } = useQueue(cityId ?? '');
   const { data: marches, isLoading: marchesLoading } = useMarches(cityId ?? '');
+  const { data: army } = useArmy(cityId ?? '');
+  const { data: battles } = useBattles(cityId ?? '');
   const notifications = useGameStore((s) => s.notifications);
 
   const city = cities?.[0];
@@ -167,17 +170,20 @@ export default function DashboardPage() {
   const hasActiveResearch = !!queue?.research;
   const nothingActive = !hasActiveBuild && !hasActiveResearch && activeMarches.length === 0;
 
+  const totalUnits = army ? Object.values(army).reduce((sum, n) => sum + n, 0) : null;
+  const tickDisplay = currentTick === null ? '–' : currentTick;
+
   return (
     <div className="space-y-4">
-      {/* City header */}
+      {/* Welcome banner */}
       <div className="flex items-start justify-between">
         <div>
           <h1 className="text-xl font-bold text-[var(--color-foreground)]">
-            {city ? city.name : `Welcome back, ${username ?? 'Commander'}!`}
+            Welcome back, {username ?? 'Commander'}. It&apos;s Tick #{tickDisplay}.
           </h1>
           {city && (
             <p className="text-xs text-[var(--color-muted-foreground)]">
-              ({city.coordX}, {city.coordY})
+              {city.name} · ({city.coordX}, {city.coordY})
               {city.isCapital && ' · Capital City'}
             </p>
           )}
@@ -191,6 +197,62 @@ export default function DashboardPage() {
           </Link>
         )}
       </div>
+
+      {/* Summary cards */}
+      {cityId && (
+        <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+          {/* Army */}
+          <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-4">
+            <p className="text-xs text-[var(--color-muted-foreground)]">Army</p>
+            <p className="mt-1 text-lg font-bold text-[var(--color-foreground)]">
+              {totalUnits === null ? '…' : totalUnits.toLocaleString()}
+            </p>
+            <p className="text-xs text-[var(--color-muted-foreground)]">total units in garrison</p>
+          </div>
+
+          {/* Marches */}
+          <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-4">
+            <p className="text-xs text-[var(--color-muted-foreground)]">Marches</p>
+            <p className="mt-1 text-lg font-bold text-[var(--color-foreground)]">
+              {activeMarches.length}
+            </p>
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              {activeMarches.length === 1 ? 'march active' : activeMarches.length === 0 ? 'no active marches' : 'marches active'}
+            </p>
+          </div>
+
+          {/* Research */}
+          <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-4">
+            <p className="text-xs text-[var(--color-muted-foreground)]">Research</p>
+            {queue?.research ? (
+              <>
+                <p className="mt-1 text-sm font-bold capitalize text-[var(--color-foreground)]">
+                  {queue.research.researchType}
+                </p>
+                <p className="text-xs text-[var(--color-muted-foreground)]">
+                  {queue.research.progressPct.toFixed(1)}% complete
+                </p>
+              </>
+            ) : (
+              <>
+                <p className="mt-1 text-lg font-bold text-[var(--color-foreground)]">—</p>
+                <p className="text-xs text-[var(--color-muted-foreground)]">no research active</p>
+              </>
+            )}
+          </div>
+
+          {/* Battles */}
+          <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-4">
+            <p className="text-xs text-[var(--color-muted-foreground)]">Battles</p>
+            <p className="mt-1 text-lg font-bold text-[var(--color-foreground)]">
+              {battles === undefined ? '…' : battles.total}
+            </p>
+            <p className="text-xs text-[var(--color-muted-foreground)]">
+              {battles?.total === 0 ? 'no recent battles' : 'battle reports'}
+            </p>
+          </div>
+        </div>
+      )}
 
       {/* No city state */}
       {!city && !cityId && (

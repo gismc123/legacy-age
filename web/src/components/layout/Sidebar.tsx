@@ -13,6 +13,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useAuthStore } from '@/store/auth.store';
 import { useGameStore } from '@/store/game.store';
+import { apiLogout } from '@/api/client';
 
 const NAV_ITEMS = [
   { to: '/dashboard', label: 'Dashboard', icon: LayoutDashboard },
@@ -33,16 +34,25 @@ const NOTIFICATION_TYPE_LABELS: Record<string, string> = {
 function NotificationBadge() {
   const notifications = useGameStore((s) => s.notifications);
   const markSeen = useGameStore((s) => s.markNotificationSeen);
+  const clearNotifications = useGameStore((s) => s.clearNotifications);
   const [open, setOpen] = useState(false);
 
   const unread = notifications.filter((n) => !n.seenAt).length;
   const recent = notifications.slice(0, 8);
 
+  function handleToggle() {
+    const next = !open;
+    setOpen(next);
+    if (next) {
+      recent.forEach((n) => { if (!n.seenAt) markSeen(n.id); });
+    }
+  }
+
   return (
     <div className="relative">
       <button
         type="button"
-        onClick={() => { setOpen((v) => !v); }}
+        onClick={handleToggle}
         className={cn(
           'flex w-full items-center gap-3 rounded-md px-3 py-2 text-sm font-medium transition-colors',
           open
@@ -63,12 +73,21 @@ function NotificationBadge() {
 
       {open && (
         <div className="absolute bottom-full left-0 z-50 mb-1 w-72 rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] shadow-xl">
-          <div className="border-b border-[var(--color-border)] px-3 py-2 text-xs font-semibold text-[var(--color-muted-foreground)]">
-            Recent Notifications
+          <div className="flex items-center justify-between border-b border-[var(--color-border)] px-3 py-2">
+            <span className="text-xs font-semibold text-[var(--color-muted-foreground)]">Notifications</span>
+            {recent.length > 0 && (
+              <button
+                type="button"
+                onClick={() => { clearNotifications(); }}
+                className="text-[10px] text-[var(--color-muted-foreground)] hover:text-[var(--color-foreground)] transition-colors"
+              >
+                Clear All
+              </button>
+            )}
           </div>
           {recent.length === 0 ? (
             <div className="px-3 py-4 text-center text-xs text-[var(--color-muted-foreground)]">
-              No notifications
+              No new notifications
             </div>
           ) : (
             <ul>
@@ -102,9 +121,13 @@ function NotificationBadge() {
 
 export function Sidebar() {
   const logout = useAuthStore((s) => s.logout);
+  const refreshToken = useAuthStore((s) => s.refreshToken);
   const navigate = useNavigate();
 
   function handleLogout() {
+    if (refreshToken) {
+      apiLogout(refreshToken);
+    }
     logout();
     void navigate('/login');
   }

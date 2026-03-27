@@ -1,6 +1,6 @@
 import { useState, type FormEvent } from 'react';
 import { useNavigate, useLocation, Link } from 'react-router-dom';
-import { apiLogin } from '@/api/client';
+import { apiLogin, apiClient } from '@/api/client';
 import { useAuthStore } from '@/store/auth.store';
 
 interface LocationState {
@@ -11,6 +11,7 @@ export default function LoginPage() {
   const navigate = useNavigate();
   const location = useLocation();
   const setTokens = useAuthStore((s) => s.setTokens);
+  const setCityId = useAuthStore((s) => s.setCityId);
 
   const [username, setUsername] = useState('');
   const [password, setPassword] = useState('');
@@ -28,6 +29,10 @@ export default function LoginPage() {
     try {
       const tokens = await apiLogin(username, password);
       setTokens(tokens.accessToken, tokens.refreshToken, username);
+      const cities = await apiClient.getMyCities();
+      if (cities.length > 0) {
+        setCityId(cities[0].id);
+      }
       void navigate(from, { replace: true });
     } catch (err) {
       setError(err instanceof Error ? err.message : 'Login failed');

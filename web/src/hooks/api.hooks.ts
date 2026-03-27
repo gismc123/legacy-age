@@ -17,8 +17,9 @@
  *   ['battle',    battleId]
  */
 
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { apiClient, type BattleListParams } from '@/api/client';
+import { useAuthStore } from '@/store/auth.store';
 
 // ---------------------------------------------------------------------------
 // Resources — polls every 5 s; always stale so background refetch runs
@@ -91,12 +92,13 @@ export function useMap(x1: number, y1: number, x2: number, y2: number) {
 // Single cell — on-demand (no interval); fetched when user clicks a cell
 // ---------------------------------------------------------------------------
 
-export function useCell(x: number, y: number) {
+export function useCell(x: number | null, y: number | null) {
   return useQuery({
     queryKey: ['cell', x, y],
-    queryFn: () => apiClient.getCell(x, y),
+    queryFn: () => apiClient.getCell(x!, y!),
     refetchInterval: false,
     staleTime: 5_000,
+    enabled: x !== null && y !== null,
   });
 }
 
@@ -154,13 +156,145 @@ export function useBattle(battleId: string) {
 }
 
 // ---------------------------------------------------------------------------
+// Single march detail — polls every 5 s while open
+// ---------------------------------------------------------------------------
+
+export function useMarch(marchId: string | null) {
+  return useQuery({
+    queryKey: ['march', marchId],
+    queryFn: () => apiClient.getMarch(marchId!),
+    refetchInterval: 5_000,
+    enabled: !!marchId,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Player-wide battle history across all cities
+// ---------------------------------------------------------------------------
+
+export function useMyBattles(page = 1, limit = 20) {
+  return useQuery({
+    queryKey: ['myBattles', page],
+    queryFn: () => apiClient.getMyBattles({ page, limit }),
+    refetchInterval: 60_000,
+  });
+}
+
+// ---------------------------------------------------------------------------
 // Cities — fetched once after login; staleTime Infinity (cities rarely change)
 // ---------------------------------------------------------------------------
 
-export function useCities() {
+// ---------------------------------------------------------------------------
+// Hospital — wounded pool + active heal order; polls every 10 s
+// ---------------------------------------------------------------------------
+
+export function useHospital() {
+  const cityId = useAuthStore((s) => s.cityId);
+  return useQuery({
+    queryKey: ['hospital', cityId],
+    queryFn: () => apiClient.getHospital(cityId!),
+    enabled: !!cityId,
+    refetchInterval: 10_000,
+    staleTime: 0,
+  });
+}
+
+export function useHealUnits() {
+  const queryClient = useQueryClient();
+  const cityId = useAuthStore((s) => s.cityId);
+  return useMutation({
+    mutationFn: (dto: { unitSlug: string; count: number }) =>
+      apiClient.healUnits(cityId!, dto),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['hospital', cityId] });
+      void queryClient.invalidateQueries({ queryKey: ['resources', cityId] });
+    },
+  });
+}
+
+export function useCancelHeal() {
+  const queryClient = useQueryClient();
+  const cityId = useAuthStore((s) => s.cityId);
+  return useMutation({
+    mutationFn: (queueId: string) => apiClient.cancelHeal(cityId!, queueId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['hospital', cityId] });
+      void queryClient.invalidateQueries({ queryKey: ['resources', cityId] });
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Map search — lazy query; enabled only when params are provided
+// ---------------------------------------------------------------------------
+
+export function useMapSearch(params: { cx: number; cy: number; terrain: string } | null) {
+  return useQuery({
+    queryKey: ['mapSearch', params],
+    queryFn: () => apiClient.searchMap(params!),
+    enabled: params !== null,
+    staleTime: 60_000,
+    retry: false,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Cancel Research — mutation that cancels an active research order
+// ---------------------------------------------------------------------------
+
+export function useCancelResearch() {
+  const queryClient = useQueryClient();
+  const cityId = useAuthStore((s) => s.cityId);
+  return useMutation({
+    mutationFn: (queueItemId: string) => apiClient.cancelResearch(cityId!, queueItemId),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['queue', cityId] });
+      void queryClient.invalidateQueries({ queryKey: ['resources', cityId] });
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Training Queue — polls every 1 s (mirrors queue polling)
+// ---------------------------------------------------------------------------
+
+export function useTrainingQueue(cityId: string) {
+  return useQuery({
+    queryKey: ['trainingQueue', cityId],
+    queryFn: () => apiClient.getTrainingQueue(cityId),
+    refetchInterval: 1_000,
+    staleTime: 0,
+    enabled: !!cityId,
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Train Units — mutation that enqueues a training order
+// ---------------------------------------------------------------------------
+
+export function useTrainUnits() {
+  const queryClient = useQueryClient();
+  const cityId = useAuthStore((s) => s.cityId);
+
+  return useMutation({
+    mutationFn: (dto: { unitSlug: string; count: number }) =>
+      apiClient.trainUnits(cityId!, dto),
+    onSuccess: () => {
+      void queryClient.invalidateQueries({ queryKey: ['trainingQueue', cityId] });
+      void queryClient.invalidateQueries({ queryKey: ['resources', cityId] });
+    },
+  });
+}
+
+// ---------------------------------------------------------------------------
+// Cities — fetched once after login; staleTime Infinity (cities rarely change)
+// ---------------------------------------------------------------------------
+
+export function useCities(options?: { enabled?: boolean }) {
   return useQuery({
     queryKey: ['cities'],
     queryFn: () => apiClient.getMyCities(),
     staleTime: Infinity,
+    enabled: options?.enabled !== false,
   });
 }

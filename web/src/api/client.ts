@@ -25,6 +25,8 @@ import type {
   BattleReport,
   BattleListResponse,
   CancelResult,
+  TrainingQueueResponse,
+  MapSearchResult,
 } from '@/types/api';
 
 export class ApiError extends Error {
@@ -121,6 +123,14 @@ export const api = {
 // Auth-specific calls (no store dependency — used during login/refresh)
 // ---------------------------------------------------------------------------
 
+export function apiLogout(refreshToken: string): void {
+  void fetch(`${BASE}/auth/logout`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refreshToken }),
+  });
+}
+
 export async function apiLogin(
   username: string,
   password: string,
@@ -213,9 +223,49 @@ export interface MarchRequest {
   autoRetreat: boolean;
 }
 
+export interface HospitalActiveQueue {
+  id: string;
+  unitSlug: string;
+  count: number;
+  ticksRemaining: number;
+  ticksTotal: number;
+  progressPct: number;
+  estimatedCompletionAt: string;
+  cost: { food: number; wood: number; stone: number; iron: number; gold: number };
+}
+
+export interface HospitalResponse {
+  storageCap: number;
+  wounded: Record<string, number>;
+  totalWounded: number;
+  activeQueue: HospitalActiveQueue | null;
+}
+
+export interface HealOrderResponse {
+  queueItemId: string;
+  unitSlug: string;
+  count: number;
+  ticksTotal: number;
+  ticksRemaining: number;
+  progressPct: number;
+  estimatedCompletionAt: string;
+  costDeducted: { food: number; wood: number; stone: number; iron: number; gold: number };
+}
+
+export interface TrainUnitsResponse {
+  queueItemId: string;
+  unitSlug: string;
+  count: number;
+  ticksTotal: number;
+  ticksRemaining: number;
+  progressPct: number;
+  estimatedCompletionAt: string;
+  costDeducted: { food: number; wood: number; iron: number };
+}
+
 export const apiClient = {
   // Auth / Player
-  getMe: () => api.get<PlayerMe>('/me'),
+  getMe: () => api.get<PlayerMe>('/players/me'),
   getMyCities: () => api.get<CityListItem[]>('/cities'),
 
   // Resources
@@ -235,10 +285,16 @@ export const apiClient = {
 
   // Map
   getMapView: (x1: number, y1: number, x2: number, y2: number) =>
-    api.get<CellDetail[]>(`/map?x1=${x1}&y1=${y1}&x2=${x2}&y2=${y2}`),
+    api.get<CellDetail[]>(`/map/view?x1=${x1}&y1=${y1}&x2=${x2}&y2=${y2}`),
 
   getCell: (x: number, y: number) =>
-    api.get<CellDetail>(`/map/${x}/${y}`),
+    api.get<CellDetail>(`/map/cell/${x}/${y}`),
+
+  searchMap: (params: { cx: number; cy: number; terrain: string }) => {
+    const qs = new URLSearchParams({ cx: String(params.cx), cy: String(params.cy) });
+    if (params.terrain) qs.set('terrain', params.terrain);
+    return api.get<MapSearchResult>(`/map/search?${qs.toString()}`);
+  },
 
   // Army
   getArmy: (cityId: string) =>
@@ -247,6 +303,9 @@ export const apiClient = {
   // Marches
   getMarches: (cityId: string) =>
     api.get<MarchDetail[]>(`/cities/${cityId}/marches`),
+
+  getMarch: (marchId: string) =>
+    api.get<MarchDetail>(`/marches/${marchId}`),
 
   // Build queue mutations
   startBuild: (cityId: string, buildingType: string) =>
@@ -257,6 +316,24 @@ export const apiClient = {
   // Research queue mutations
   startResearch: (cityId: string, researchType: string) =>
     api.post<CityQueue>(`/cities/${cityId}/research`, { researchTypeSlug: researchType }),
+  cancelResearch: (cityId: string, queueItemId: string) =>
+    api.delete<CancelResult>(`/cities/${cityId}/research/${queueItemId}`),
+
+  // Training queue
+  getTrainingQueue: (cityId: string) =>
+    api.get<TrainingQueueResponse>(`/cities/${cityId}/train`),
+
+  // Hospital
+  getHospital: (cityId: string) =>
+    api.get<HospitalResponse>(`/cities/${cityId}/hospital`),
+  healUnits: (cityId: string, dto: { unitSlug: string; count: number }) =>
+    api.post<HealOrderResponse>(`/cities/${cityId}/hospital`, dto),
+  cancelHeal: (cityId: string, queueId: string) =>
+    api.delete<{ refunded: { food: number; wood: number; stone: number; iron: number; gold: number }; cancelledAt: string }>(`/cities/${cityId}/hospital/${queueId}`),
+
+  // Training mutations
+  trainUnits: (cityId: string, dto: { unitSlug: string; count: number }) =>
+    api.post<TrainUnitsResponse>(`/cities/${cityId}/train`, dto),
 
   // March mutations
   sendMarch: (cityId: string, body: MarchRequest) =>
@@ -274,6 +351,14 @@ export const apiClient = {
 
   getBattle: (battleId: string) =>
     api.get<BattleReport>(`/battles/${battleId}`),
+
+  getMyBattles: (params: { page?: number; limit?: number } = {}) => {
+    const qs = new URLSearchParams();
+    if (params.page !== undefined) qs.set('page', String(params.page));
+    if (params.limit !== undefined) qs.set('limit', String(params.limit));
+    const query = qs.toString() ? `?${qs.toString()}` : '';
+    return api.get<BattleListResponse>(`/players/me/battles${query}`);
+  },
 
   // Profile settings
   updateProfile: (body: { email?: string; currentPassword?: string; newPassword?: string }) =>

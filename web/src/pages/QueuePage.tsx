@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '@/store/auth.store';
-import { useQueue, useBuildings, useResources, useResearch } from '@/hooks/api.hooks';
+import { useQueue, useBuildings, useResources, useResearch, useCancelResearch, useTrainingQueue } from '@/hooks/api.hooks';
 import { apiClient } from '@/api/client';
 import { cn, formatResource } from '@/lib/utils';
 import type { BuildingInfo, ResearchLevelItem, ResourceSet } from '@/types/api';
@@ -259,6 +259,7 @@ function BuildQueueCard({ cityId }: { cityId: string }) {
 
 function ResearchQueueCard({ cityId }: { cityId: string }) {
   const queryClient = useQueryClient();
+  const [showCancelDialog, setShowCancelDialog] = useState(false);
 
   const { data: queue, isLoading: queueLoading } = useQueue(cityId);
   const { data: research, isLoading: researchLoading } = useResearch(cityId);
@@ -272,10 +273,13 @@ function ResearchQueueCard({ cityId }: { cityId: string }) {
     },
   });
 
+  const cancelResearchMutation = useCancelResearch();
+
   const activeResearch = queue?.research ?? null;
   const loading = queueLoading || researchLoading;
 
   return (
+    <>
     <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-5">
       <h2 className="mb-4 text-sm font-semibold text-[var(--color-foreground)]">Research Queue</h2>
 
@@ -298,6 +302,13 @@ function ResearchQueueCard({ cityId }: { cityId: string }) {
           <p className="text-xs text-[var(--color-muted-foreground)]">
             Remaining: {activeResearch.ticksRemaining} tick{activeResearch.ticksRemaining !== 1 ? 's' : ''}
           </p>
+          <button
+            type="button"
+            onClick={() => { setShowCancelDialog(true); }}
+            className="mt-1 rounded-md border border-[var(--color-destructive)] px-3 py-1 text-xs text-[var(--color-destructive)] transition-colors hover:bg-[var(--color-destructive)] hover:text-white"
+          >
+            Cancel Research
+          </button>
         </div>
       ) : (
         <div className="space-y-2">
@@ -366,6 +377,96 @@ function ResearchQueueCard({ cityId }: { cityId: string }) {
         </div>
       )}
     </div>
+
+    {showCancelDialog && activeResearch && (
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60">
+        <div className="w-full max-w-sm rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-6 shadow-2xl">
+          <h3 className="mb-2 text-base font-semibold text-[var(--color-foreground)]">
+            Cancel Research?
+          </h3>
+          <p className="mb-5 text-sm text-[var(--color-muted-foreground)]">
+            Cancel the {activeResearch.researchType} research? You will receive a partial resource refund.
+          </p>
+          <div className="flex justify-end gap-3">
+            <button
+              type="button"
+              onClick={() => { setShowCancelDialog(false); }}
+              disabled={cancelResearchMutation.isPending}
+              className="rounded-md border border-[var(--color-border)] px-4 py-1.5 text-sm text-[var(--color-foreground)] transition-colors hover:bg-[var(--color-muted)] disabled:opacity-50"
+            >
+              Keep Researching
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                cancelResearchMutation.mutate(activeResearch.queueItemId, {
+                  onSuccess: () => { setShowCancelDialog(false); },
+                });
+              }}
+              disabled={cancelResearchMutation.isPending}
+              className="rounded-md bg-[var(--color-destructive)] px-4 py-1.5 text-sm text-white transition-opacity hover:opacity-90 disabled:opacity-50"
+            >
+              {cancelResearchMutation.isPending ? 'Cancelling…' : 'Confirm Cancel'}
+            </button>
+          </div>
+        </div>
+      </div>
+    )}
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Training Queue Card
+// ---------------------------------------------------------------------------
+
+const UNIT_LABELS: Record<string, string> = {
+  militia: 'Militia',
+  swordsman: 'Swordsman',
+  pikeman: 'Pikeman',
+  cavalry: 'Cavalry',
+  archer: 'Archer',
+  crossbow: 'Crossbow',
+  catapult: 'Catapult',
+};
+
+function unitLabel(slug: string): string {
+  return UNIT_LABELS[slug] ?? slug.charAt(0).toUpperCase() + slug.slice(1);
+}
+
+function TrainingQueueCard({ cityId }: { cityId: string }) {
+  const { data, isLoading } = useTrainingQueue(cityId);
+  const activeTraining = data?.training ?? null;
+
+  return (
+    <div className="rounded-lg border border-[var(--color-border)] bg-[var(--color-card)] p-5">
+      <h2 className="mb-4 text-sm font-semibold text-[var(--color-foreground)]">Training Queue</h2>
+
+      {isLoading ? (
+        <div className="space-y-3">
+          <div className="h-4 animate-pulse rounded bg-[var(--color-muted)]" />
+          <div className="h-3 w-3/4 animate-pulse rounded bg-[var(--color-muted)]" />
+        </div>
+      ) : activeTraining ? (
+        <div className="space-y-3">
+          <div className="flex justify-between text-sm">
+            <span className="font-medium">
+              Training {activeTraining.count}× {unitLabel(activeTraining.unitSlug)}
+            </span>
+            <span className="text-[var(--color-muted-foreground)]">
+              {activeTraining.progressPct.toFixed(1)}%
+            </span>
+          </div>
+          <ProgressBar pct={activeTraining.progressPct} />
+          <p className="text-xs text-[var(--color-muted-foreground)]">
+            Remaining: {activeTraining.ticksRemaining} tick{activeTraining.ticksRemaining !== 1 ? 's' : ''}{' '}
+            (~{activeTraining.ticksRemaining}s)
+          </p>
+        </div>
+      ) : (
+        <p className="text-sm text-[var(--color-muted-foreground)]">No units in training</p>
+      )}
+    </div>
   );
 }
 
@@ -390,6 +491,7 @@ export default function QueuePage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <BuildQueueCard cityId={cityId} />
         <ResearchQueueCard cityId={cityId} />
+        <TrainingQueueCard cityId={cityId} />
       </div>
     </div>
   );

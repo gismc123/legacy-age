@@ -67,6 +67,20 @@ export class MilitaryController {
     return this.militaryService.enqueueTraining(player.sub, cityId, dto);
   }
 
+  @Get('cities/:cityId/train')
+  @ApiOperation({ summary: 'Get the active training queue status for a city' })
+  @ApiParam({ name: 'cityId', type: String, description: 'City UUID' })
+  @ApiOkResponse({ description: 'Active training queue item (null if idle)' })
+  @ApiUnauthorizedResponse({ description: 'Missing or invalid JWT' })
+  @ApiNotFoundResponse({ description: 'City not found' })
+  @ApiForbiddenResponse({ description: 'City does not belong to the authenticated player' })
+  getTrainingQueue(
+    @Param('cityId', ParseUUIDPipe) cityId: string,
+    @CurrentPlayer() player: JwtPayload,
+  ) {
+    return this.militaryService.getTrainingQueue(player.sub, cityId);
+  }
+
   @Get('cities/:cityId/marches')
   @ApiOperation({ summary: 'List active marches from a city (excludes completed marches)' })
   @ApiParam({ name: 'cityId', type: String, description: 'City UUID' })

@@ -170,6 +170,54 @@ export class MilitaryService {
     }
   }
 
+  // ── GET /v1/cities/:id/train ──────────────────────────────────────────────
+
+  async getTrainingQueue(playerId: string, cityId: string) {
+    await this._assertCityOwnership(cityId, playerId);
+
+    const tickIntervalMs = this.globalConfig.get<number>('tick.interval_ms');
+
+    const rows = await this.dataSource.query<
+      Array<{
+        queue_item_id: string;
+        unit_slug: string;
+        count: number;
+        ticks_total: number;
+        ticks_remaining: number;
+      }>
+    >(
+      `SELECT tq.id AS queue_item_id, ut.slug AS unit_slug, tq.count,
+              tq.ticks_total, tq.ticks_remaining
+       FROM training_queue tq
+       JOIN unit_types ut ON ut.id = tq.unit_type_id
+       WHERE tq.city_id = $1 AND tq.status = 'in_progress'
+       LIMIT 1`,
+      [cityId],
+    );
+
+    const item = rows[0] ?? null;
+    return {
+      training: item
+        ? {
+            queueItemId: item.queue_item_id,
+            unitSlug: item.unit_slug,
+            count: Number(item.count),
+            ticksTotal: item.ticks_total,
+            ticksRemaining: item.ticks_remaining,
+            progressPct:
+              item.ticks_total > 0
+                ? Math.round(
+                    ((item.ticks_total - item.ticks_remaining) / item.ticks_total) * 1000,
+                  ) / 10
+                : 100,
+            estimatedCompletionAt: new Date(
+              Date.now() + item.ticks_remaining * tickIntervalMs,
+            ).toISOString(),
+          }
+        : null,
+    };
+  }
+
   // ── GET /v1/cities/:id/marches ────────────────────────────────────────────
 
   async getMarches(playerId: string, cityId: string) {
