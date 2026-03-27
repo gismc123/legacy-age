@@ -1,5 +1,10 @@
 # Secrets — never commit
 .env
+.env.local
+.env.production
+.env.*.local
+web/.env.production
+web/.env.local
 *.pem
 *.key
 .tokens.json
@@ -9,6 +14,7 @@ node_modules/
 
 # Build output
 dist/
+web/dist/
 
 # Docker volume mounts
 pgdata/
@@ -16,9 +22,22 @@ redisdata/
 
 # Logs
 *.log
+logs/
 
 # Test coverage
 coverage/
 
-# macOS
+# IDE / editor
+.vscode/
+.idea/
+*.swp
+*.swo
+
+# OS artifacts
 .DS_Store
+Thumbs.db
+desktop.ini
+
+# Temp files
+*.tmp
+*.bak

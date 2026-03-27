@@ -79,6 +79,6 @@
     "src/**/*.ts": [
       "eslint --max-warnings 0 --fix"
     ],
-    ".env{,.local,.development,.production,.test}": "node -e \"process.stderr.write('Never commit .env files\\n'); process.exit(1)\""
+    "{.env,.env.local,.env.production,.env.test,web/.env.production,web/.env.local}": "node -e \"process.stderr.write('Never commit .env files\\n'); process.exit(1)\""
   }
 }

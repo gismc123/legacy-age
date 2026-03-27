@@ -7,6 +7,49 @@ a browser or a shell script.
 **Headless-first:** every action available in the web UI is equally available as a
 REST endpoint. Scripts and bots are first-class citizens.
 
+> **Status: Active Development — v0.1.0**
+> Phases 1–10 complete (environment, core engine, world map, queues, combat, web UI, admin tools, frontend repair).
+> See the [roadmap](roadmap/) for what's next.
+
+---
+
+## Contents
+
+- [Features](#features)
+- [Tech Stack](#tech-stack)
+- [Quick Start](#quick-start)
+- [Playing via the Web UI](#playing-via-the-web-ui)
+- [Playing via the API](#playing-via-the-api-headless--scripting)
+- [Development](#development)
+- [Admin Setup](#admin-setup)
+- [Contributing](#contributing)
+- [License](#license)
+
+---
+
+## Features
+
+- **800 × 800 procedurally generated world** — seeded terrain with plains, forests, hills, mountains, fertile land, lakes, and ruins
+- **Real-time city management** — resource production, building construction queue, research queue
+- **Military system** — 7 unit types, march mechanics, round-by-round battle simulation, hospital recovery
+- **Barbarian camps** — PvE targets with fixed garrisons and loot tables
+- **Headless API** — every action is a REST endpoint; fully documented via Swagger/OpenAPI
+- **WebSocket events** — live updates for production ticks, queue completions, and battle results
+- **Admin tooling** — game balance config, telemetry, player management
+
+---
+
+## Tech Stack
+
+| Layer | Technology |
+|---|---|
+| API | NestJS 10 (TypeScript), JWT RS256 auth |
+| Database | PostgreSQL 16, TypeORM migrations |
+| Cache / Queue | Redis 7, BullMQ |
+| Frontend | React 19, Vite, Tailwind CSS, Zustand, TanStack Query |
+| Container | Docker Compose (single-command startup) |
+| API Docs | Swagger / OpenAPI 3 |
+
 ---
 
 ## Quick Start
@@ -20,8 +63,8 @@ REST endpoint. Scripts and bots are first-class citizens.
 ### 1 — Clone and configure
 
 ```bash
-git clone http://localhost:1009/gismc/legacy.git
-cd legacy
+git clone https://github.com/YOUR_USERNAME/legacy-age.git
+cd legacy-age
 cp .env.example .env
 ```
 
@@ -59,14 +102,14 @@ make migrate  # runs all pending database migrations (safe to re-run)
 
 ### 3 — Generate the world map
 
-The world is a procedurally generated 800 × 800 grid. Generate it once after first
+The world is a procedurally generated 800 × 800 grid. Run this once after first
 startup (takes 5–30 seconds depending on hardware):
 
 ```bash
-# Requires an admin account — see "Admin Setup" below, or use curl directly:
+# Create an admin account first — see "Admin Setup" below, then:
 ADMIN_TOKEN=$(curl -s -X POST http://localhost:1020/v1/auth/login \
   -H "Content-Type: application/json" \
-  -d '{"username":"gismc","password":"yourpassword"}' | jq -r '.data.accessToken')
+  -d '{"username":"your_admin_username","password":"yourpassword"}' | jq -r '.data.accessToken')
 
 curl -s -X POST http://localhost:1020/v1/admin/world/generate \
   -H "Authorization: Bearer $ADMIN_TOKEN" | jq '.data'
@@ -136,7 +179,7 @@ Use the **Army** page to:
 Use the **Map** page to explore the 800 × 800 world, find barbarian camps (Ruins
 cells), and view other players' cities.
 
-Use the **Army** page to send a march: pick a target cell, choose which units to
+Send a march from the **Army** page: pick a target cell, choose which units to
 send, and optionally enable auto-retreat (army returns if HP drops below 10%).
 The march travels at the speed of the slowest unit. Combat resolves automatically
 on arrival and a battle report is stored.
@@ -169,7 +212,6 @@ RESPONSE=$(curl -s -X POST $BASE/v1/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"player1","password":"secret123"}')
 TOKEN=$(echo $RESPONSE | jq -r '.data.accessToken')
-REFRESH=$(echo $RESPONSE | jq -r '.data.refreshToken')
 
 # Get your city ID
 CITY_ID=$(curl -s -H "Authorization: Bearer $TOKEN" $BASE/v1/cities \
@@ -223,18 +265,18 @@ For the full endpoint reference see [`docs/api-reference.md`](docs/api-reference
 
 ## First 30 Minutes — Getting Your City Running
 
-Here is the recommended order of operations for a new player:
+Recommended order of operations for a new player:
 
 ```
 1. Register / log in
-2. Check your starting resources (GET /v1/cities/{id}/resources)
-3. Upgrade Farm to level 2  — costs Wood; takes ~2 minutes
-4. Upgrade Sawmill to level 2 — costs Wood; takes ~2 minutes
-5. Queue Engineering research — reduces all future build times
+2. Check your starting resources  (GET /v1/cities/{id}/resources)
+3. Upgrade Farm to level 2        — costs Wood; takes ~2 minutes
+4. Upgrade Sawmill to level 2     — costs Wood; takes ~2 minutes
+5. Queue Engineering research     — reduces all future build times
 6. Upgrade Farm to level 3, then Sawmill to level 3
-7. Train 20 Militia (cheap, fast, good for early barbarian camps)
+7. Train 20 Militia               — cheap, fast, good for early barbarian camps
 8. Use the Map to find a nearby Ruins cell
-9. Send 20 Militia to attack it — returns with loot in minutes
+9. Send 20 Militia to attack it   — returns with loot in minutes
 10. Use loot to accelerate your next buildings
 ```
 
@@ -260,6 +302,13 @@ make logs       # follow all service logs
 make destroy    # DESTROY all data (prompts for confirmation)
 ```
 
+For frontend hot-reload during development:
+
+```bash
+make up         # start postgres + redis + api
+cd web && npm install && npm run dev   # Vite dev server on http://localhost:5173
+```
+
 Port reference:
 
 | Service | Host Port |
@@ -268,11 +317,22 @@ Port reference:
 | PostgreSQL | 1021 |
 | Redis | 1022 |
 
+### Project structure
+
+```
+legacy/
+├── src/            NestJS API — modules: auth, cities, buildings, military, queues, map, admin
+├── web/src/        React SPA — pages, components, hooks, store (Zustand), api layer
+├── migrations/     TypeORM migration files (run in order via make migrate)
+├── docs/           API reference, scripting guide, player guide, OpenAPI spec
+└── roadmap/        Phased development plan; MASTER_CONTEXT.md is the canonical architecture doc
+```
+
 ---
 
 ## Admin Setup
 
-Admin accounts can only be created via direct database access — there is no
+Admin accounts can only be promoted via direct database access — there is no
 self-service promotion endpoint.
 
 ```bash
@@ -296,3 +356,19 @@ Key admin operations:
 | `PATCH /v1/admin/config/:key` | Update a balance constant live |
 
 See [`docs/api-reference.md`](docs/api-reference.md) for the full admin API reference.
+
+---
+
+## Contributing
+
+Contributions are welcome! Whether it's a bug fix, new game feature, documentation
+improvement, or test coverage — please read [CONTRIBUTING.md](CONTRIBUTING.md) before
+opening a pull request.
+
+For bug reports and feature requests, use the GitHub issue templates.
+
+---
+
+## License
+
+See [LICENSE](LICENSE) for details.
