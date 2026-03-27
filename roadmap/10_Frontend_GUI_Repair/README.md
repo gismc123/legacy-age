@@ -1,7 +1,7 @@
 # Phase 10 — Frontend GUI Repair
 ### Full Assessment and Remediation of Frontend API Coverage Gaps
 
-**Phase Status:** Pending
+**Phase Status:** Phases 10.1–10.9 Complete (10.10 Smoke Tests pending)
 **Preceded By:** Phase 9 (Admin Tools)
 **Assessment Date:** 2026-03-26
 
@@ -55,18 +55,18 @@ march details) that is invisible.
 
 ## Sub-Phase Plan
 
-| Phase | Title | Priority | Depends On |
-|---|---|---|---|
-| 10.1 | API URL Fixes | **Critical** | None |
-| 10.2 | Auth & Session Completeness | High | 10.1 |
-| 10.3 | Unit Training UI | High | 10.1, 10.2 |
-| 10.4 | Hospital UI | High | 10.3 |
-| 10.5 | Queue Page Completeness | Medium | 10.3 |
-| 10.6 | Map Page Fixes | Medium | 10.1 |
-| 10.7 | Dashboard & Game State Display | Medium | 10.1 |
-| 10.8 | March Detail & Battle History | Low | 10.6, 10.7 |
-| 10.9 | Store Cleanup & Dead Code | Low | 10.7, 10.8 |
-| 10.10 | Smoke Tests & Final Polish | — | 10.1–10.9 |
+| Phase | Title | Priority | Depends On | Status |
+|---|---|---|---|---|
+| 10.1 | API URL Fixes | **Critical** | None | ✅ Complete |
+| 10.2 | Auth & Session Completeness | High | 10.1 | ✅ Complete |
+| 10.3 | Unit Training UI | High | 10.1, 10.2 | ✅ Complete |
+| 10.4 | Hospital UI | High | 10.3 | ✅ Complete |
+| 10.5 | Queue Page Completeness | Medium | 10.3 | ✅ Complete |
+| 10.6 | Map Page Fixes | Medium | 10.1 | ✅ Complete |
+| 10.7 | Dashboard & Game State Display | Medium | 10.1 | ✅ Complete |
+| 10.8 | March Detail & Battle History | Low | 10.6, 10.7 | ✅ Complete |
+| 10.9 | Store Cleanup & Dead Code | Low | 10.7, 10.8 | ✅ Complete |
+| 10.10 | Smoke Tests & Final Polish | — | 10.1–10.9 | Pending |
 
 ---
 

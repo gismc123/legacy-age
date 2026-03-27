@@ -2,7 +2,7 @@
 ### Sub-Phase of: 10 Frontend GUI Repair
 ### Add March Detail View and Global Battle History Endpoint
 
-**Sub-Phase Status:** Pending
+**Sub-Phase Status:** Complete
 **Depends On:** Phase 10.6 (map page interactions stable), Phase 10.7 (dashboard complete)
 **Blocks:** Nothing — standalone feature
 
@@ -10,9 +10,9 @@
 
 ## Prerequisite State
 
-- [ ] Phase 10.6 and 10.7 complete
-- [ ] `GET /v1/marches/:marchId` confirmed working (returns individual march detail)
-- [ ] `GET /v1/players/me/battles` confirmed working (returns player-wide battle list)
+- [x] Phase 10.6 and 10.7 complete
+- [x] `GET /v1/marches/:marchId` confirmed working (returns individual march detail)
+- [x] `GET /v1/players/me/battles` confirmed working (returns player-wide battle list)
 
 ---
 
@@ -156,22 +156,22 @@ export function useMyBattles(page = 1) {
 
 ## Definition of Done
 
-- [ ] Clicking a march row on ArmyPage opens `MarchDetailPanel`
-- [ ] Panel calls `GET /v1/marches/:marchId` and displays full march data (Network tab, 200)
-- [ ] Panel shows a live countdown to arrival time (updates without page refresh)
-- [ ] Panel closes correctly and ArmyPage list remains unchanged
-- [ ] BattlesPage has a tab switcher "This City" / "All Cities"
-- [ ] "All Cities" tab calls `GET /v1/players/me/battles` (Network tab, 200)
-- [ ] Both tabs paginate correctly
-- [ ] Clicking a battle row in either tab navigates to the existing `BattleReportPage`
-- [ ] Existing BattleReportPage (`/battles/:id`) is unaffected
+- [x] Clicking a march row on ArmyPage opens `MarchDetailPanel`
+- [x] Panel calls `GET /v1/marches/:marchId` and displays full march data (Network tab, 200)
+- [x] Panel shows a live countdown to arrival time (updates without page refresh)
+- [x] Panel closes correctly and ArmyPage list remains unchanged
+- [x] BattlesPage has a tab switcher "This City" / "All Cities"
+- [x] "All Cities" tab calls `GET /v1/players/me/battles` (Network tab, 200)
+- [x] Both tabs paginate correctly
+- [x] Clicking a battle row in either tab navigates to the existing `BattleReportPage`
+- [x] Existing BattleReportPage (`/battles/:id`) is unaffected
 
 ---
 
 ## Completion Tasks
 
-- [ ] Create completion log at `roadmap/completion_logs/phase-10.8.md`
-- [ ] Begin Phase 10.9 (Store Cleanup)
+- [x] Create completion log at `roadmap/completion_logs/phase-10.8.md`
+- [x] Begin Phase 10.9 (Store Cleanup)
 
 ---
 

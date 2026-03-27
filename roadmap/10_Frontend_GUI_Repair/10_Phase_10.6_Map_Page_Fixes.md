@@ -2,7 +2,7 @@
 ### Sub-Phase of: 10 Frontend GUI Repair
 ### Verify Map Renders After URL Fix and Complete Remaining Map Interactions
 
-**Sub-Phase Status:** Pending
+**Sub-Phase Status:** Complete
 **Depends On:** Phase 10.1 (the `getMapView` and `getCell` URL bugs must be fixed first)
 **Blocks:** Nothing — standalone UI improvement
 
@@ -10,9 +10,9 @@
 
 ## Prerequisite State
 
-- [ ] Phase 10.1 complete — `getMapView` calls `/map/view?…` and `getCell` calls `/map/cell/X/Y`
-- [ ] Map page canvas is confirmed to be rendering terrain data (not a solid dark background)
-- [ ] The browser DevTools Network tab shows `GET /v1/map/view?x1=…` returning a 200 with terrain cells
+- [x] Phase 10.1 complete — `getMapView` calls `/map/view?…` and `getCell` calls `/map/cell/X/Y`
+- [x] Map page canvas is confirmed to be rendering terrain data (not a solid dark background)
+- [x] The browser DevTools Network tab shows `GET /v1/map/view?x1=…` returning a 200 with terrain cells
 
 ---
 
@@ -159,22 +159,22 @@ If data is empty array: show "No terrain data for this area"
 
 ## Definition of Done
 
-- [ ] Map canvas renders terrain tiles after Phase 10.1 URL fix (confirmed in browser)
-- [ ] Initial viewport centers on the player's city coordinates, not a hardcoded position
-- [ ] Clicking a map tile loads and displays all cell fields (terrain, buildability, occupant)
-- [ ] March form "Look Up Cell" populates cell data correctly after Phase 10.1 fix
-- [ ] March form shows warning when target cell is a lake or non-buildable terrain
-- [ ] "Find Cell" search panel exists on MapPage, calls `GET /v1/map/search`, and shows results
-- [ ] "Jump to" from search results re-centers the viewport on the found cell
-- [ ] Map canvas shows loading spinner while data is fetching
-- [ ] Map canvas shows a meaningful error message (with retry) when the fetch fails
+- [x] Map canvas renders terrain tiles after Phase 10.1 URL fix (confirmed in browser)
+- [x] Initial viewport centers on the player's city coordinates, not a hardcoded position
+- [x] Clicking a map tile loads and displays all cell fields (terrain, buildability, occupant)
+- [x] March form "Look Up Cell" populates cell data correctly after Phase 10.1 fix
+- [x] March form shows warning when target cell is a lake or non-buildable terrain
+- [x] "Find Cell" search panel exists on MapPage, calls `GET /v1/map/search`, and shows results
+- [x] "Jump to" from search results re-centers the viewport on the found cell
+- [x] Map canvas shows loading spinner while data is fetching
+- [x] Map canvas shows a meaningful error message (with retry) when the fetch fails
 
 ---
 
 ## Completion Tasks
 
-- [ ] Create completion log at `roadmap/completion_logs/phase-10.6.md`
-- [ ] Begin Phase 10.7 (Dashboard & Game State Display)
+- [x] Create completion log at `roadmap/completion_logs/phase-10.6.md`
+- [x] Begin Phase 10.7 (Dashboard & Game State Display)
 
 ---
 

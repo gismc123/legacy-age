@@ -2,7 +2,7 @@
 ### Sub-Phase of: 10 Frontend GUI Repair
 ### Build the Missing Frontend for the Wounded Unit / Healing Queue Mechanic
 
-**Sub-Phase Status:** Pending
+**Sub-Phase Status:** Complete
 **Depends On:** Phase 10.3 (Unit Training UI — establishes the queue-card pattern to reuse)
 **Blocks:** Nothing — standalone feature
 
@@ -10,12 +10,12 @@
 
 ## Prerequisite State
 
-- [ ] Phase 10.3 complete (the queue-card + mutation pattern is established)
-- [ ] Backend hospital endpoints confirmed working:
+- [x] Phase 10.3 complete (the queue-card + mutation pattern is established)
+- [x] Backend hospital endpoints confirmed working:
   - `GET /v1/cities/:id/hospital` returns the wounded pool and active heal order
   - `POST /v1/cities/:id/hospital` accepts `{ amount }` and enqueues healing
   - `DELETE /v1/cities/:id/hospital/:queueId` cancels an active heal order
-- [ ] Backend `hospital_queue` schema understood (confirm fields returned by GET)
+- [x] Backend `hospital_queue` schema understood (confirm fields returned by GET)
 
 ---
 
@@ -165,21 +165,21 @@ invalidate `['hospital', cityId]`.
 
 ## Definition of Done
 
-- [ ] `apiClient.getHospital()`, `healUnits()`, and `cancelHeal()` added to client
-- [ ] `useHospital()`, `useHealUnits()`, `useCancelHeal()` added to hooks
-- [ ] `HospitalCard` renders correctly for all three states (no wounded / wounded+idle / active heal)
-- [ ] `POST /v1/cities/:id/hospital` is called when player clicks "Heal" (Network tab, 201 response)
-- [ ] Progress bar advances over time without page refresh
-- [ ] Cancel button calls `DELETE` and card reverts to State B
-- [ ] Error states (amount too high, insufficient food) show inline messages
-- [ ] `GarrisonTable`, `TrainUnitsCard`, and `SendMarchForm` are unaffected
+- [x] `apiClient.getHospital()`, `healUnits()`, and `cancelHeal()` added to client
+- [x] `useHospital()`, `useHealUnits()`, `useCancelHeal()` added to hooks
+- [x] `HospitalCard` renders correctly for all three states (no wounded / wounded+idle / active heal)
+- [x] `POST /v1/cities/:id/hospital` is called when player clicks "Heal" (Network tab, 201 response)
+- [x] Progress bar advances over time without page refresh
+- [x] Cancel button calls `DELETE` and card reverts to State B
+- [x] Error states (amount too high, insufficient food) show inline messages
+- [x] `GarrisonTable`, `TrainUnitsCard`, and `SendMarchForm` are unaffected
 
 ---
 
 ## Completion Tasks
 
-- [ ] Create completion log at `roadmap/completion_logs/phase-10.4.md`
-- [ ] Begin Phase 10.5 (Queue Page Completeness)
+- [x] Create completion log at `roadmap/completion_logs/phase-10.4.md`
+- [x] Begin Phase 10.5 (Queue Page Completeness)
 
 ---
 

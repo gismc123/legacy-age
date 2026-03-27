@@ -2,7 +2,7 @@
 ### Sub-Phase of: 10 Frontend GUI Repair
 ### Add Research Cancel, Show Training Jobs, and Unify Queue Display
 
-**Sub-Phase Status:** Pending
+**Sub-Phase Status:** Complete
 **Depends On:** Phase 10.3 (introduces training queue entries that now need to appear in QueuePage)
 **Blocks:** Nothing — standalone improvement
 
@@ -10,9 +10,9 @@
 
 ## Prerequisite State
 
-- [ ] Phase 10.3 complete (training jobs exist in the queue)
-- [ ] Backend `DELETE /v1/cities/:id/research/:queueId` confirmed working
-- [ ] Backend `GET /v1/cities/:id/queue` response shape confirmed — does it include
+- [x] Phase 10.3 complete (training jobs exist in the queue)
+- [x] Backend `DELETE /v1/cities/:id/research/:queueId` confirmed working
+- [x] Backend `GET /v1/cities/:id/queue` response shape confirmed — does it include
   training jobs, or only build and research jobs? (Read `src/queues/queue.service.ts`)
 
 ---
@@ -114,21 +114,21 @@ TrainingQueueCard
 
 ## Definition of Done
 
-- [ ] `cancelResearch(cityId, queueId)` added to API client
-- [ ] `useCancelResearch()` mutation hook added
-- [ ] "Cancel Research" button appears on the active research job in QueuePage
-- [ ] Clicking "Cancel Research" calls `DELETE /v1/cities/:id/research/:queueId` (Network tab, 200 response)
-- [ ] After cancel, the research card resets to idle state without page refresh
-- [ ] Training queue jobs are visible on the Queue page (either as a new card or within the existing queue display)
-- [ ] Queue page with no active jobs in any queue shows a clear idle state for each section (no blank/broken cards)
-- [ ] Build cancel and research start are unaffected
+- [x] `cancelResearch(cityId, queueId)` added to API client
+- [x] `useCancelResearch()` mutation hook added
+- [x] "Cancel Research" button appears on the active research job in QueuePage
+- [x] Clicking "Cancel Research" calls `DELETE /v1/cities/:id/research/:queueId` (Network tab, 200 response)
+- [x] After cancel, the research card resets to idle state without page refresh
+- [x] Training queue jobs are visible on the Queue page (either as a new card or within the existing queue display)
+- [x] Queue page with no active jobs in any queue shows a clear idle state for each section (no blank/broken cards)
+- [x] Build cancel and research start are unaffected
 
 ---
 
 ## Completion Tasks
 
-- [ ] Create completion log at `roadmap/completion_logs/phase-10.5.md`
-- [ ] Begin Phase 10.6 (Map Page Fixes)
+- [x] Create completion log at `roadmap/completion_logs/phase-10.5.md`
+- [x] Begin Phase 10.6 (Map Page Fixes)
 
 ---
 

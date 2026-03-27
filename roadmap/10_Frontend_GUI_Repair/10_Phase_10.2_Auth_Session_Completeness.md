@@ -2,7 +2,7 @@
 ### Sub-Phase of: 10 Frontend GUI Repair
 ### Server-Side Logout, CityId Init Race, and Register/Onboarding Hardening
 
-**Sub-Phase Status:** Pending
+**Sub-Phase Status:** Complete
 **Depends On:** Phase 10.1 (URL fixes applied)
 **Blocks:** Nothing — standalone auth hardening
 
@@ -10,8 +10,8 @@
 
 ## Prerequisite State
 
-- [ ] Phase 10.1 complete
-- [ ] Backend `POST /v1/auth/logout` endpoint tested and confirmed working (accepts
+- [x] Phase 10.1 complete
+- [x] Backend `POST /v1/auth/logout` endpoint tested and confirmed working (accepts
   `{ refreshToken }` in body, revokes the token in Redis)
 
 ---
@@ -136,18 +136,18 @@ post-registration screen, not a persistent page with server-fetched data.
 
 ## Definition of Done
 
-- [ ] Clicking Logout in Sidebar calls `POST /v1/auth/logout` (visible in Network tab) before clearing local state
-- [ ] After logout, the old refresh token cannot be used to obtain a new access token (verify by attempting `POST /v1/auth/refresh` with the captured token — expect HTTP 401)
-- [ ] After login, `cityId` is populated before `/dashboard` fully mounts (no `null` city ID in outgoing resource/queue requests in Network tab)
-- [ ] Navigating directly to `/onboarding` redirects to `/dashboard` instead of rendering an empty city card
-- [ ] `CityInitializer` does not re-fetch cities if `cityId` is already populated (no duplicate `GET /v1/cities` on page refresh)
+- [x] Clicking Logout in Sidebar calls `POST /v1/auth/logout` (visible in Network tab) before clearing local state
+- [x] After logout, the old refresh token cannot be used to obtain a new access token (verify by attempting `POST /v1/auth/refresh` with the captured token — expect HTTP 401)
+- [x] After login, `cityId` is populated before `/dashboard` fully mounts (no `null` city ID in outgoing resource/queue requests in Network tab)
+- [x] Navigating directly to `/onboarding` redirects to `/dashboard` instead of rendering an empty city card
+- [x] `CityInitializer` does not re-fetch cities if `cityId` is already populated (no duplicate `GET /v1/cities` on page refresh)
 
 ---
 
 ## Completion Tasks
 
-- [ ] Create completion log at `roadmap/completion_logs/phase-10.2.md`
-- [ ] Begin Phase 10.3 (Unit Training UI)
+- [x] Create completion log at `roadmap/completion_logs/phase-10.2.md`
+- [x] Begin Phase 10.3 (Unit Training UI)
 
 ---
 

@@ -2,7 +2,7 @@
 ### Sub-Phase of: 10 Frontend GUI Repair
 ### Surface the Current Tick, Wire Notification Dismissal, and Enrich the Dashboard
 
-**Sub-Phase Status:** Pending
+**Sub-Phase Status:** Complete
 **Depends On:** Phase 10.1 (URL fixes so that player data loads correctly)
 **Blocks:** Nothing — standalone improvement
 
@@ -10,9 +10,9 @@
 
 ## Prerequisite State
 
-- [ ] Phase 10.1 complete (getMe works; player data available)
-- [ ] WebSocket is confirmed to be delivering `tick` events (visible in browser WS inspector)
-- [ ] `game.store.ts` `currentTick` is confirmed to be updating via `useGameSocket`
+- [x] Phase 10.1 complete (getMe works; player data available)
+- [x] WebSocket is confirmed to be delivering `tick` events (visible in browser WS inspector)
+- [x] `game.store.ts` `currentTick` is confirmed to be updating via `useGameSocket`
 
 ---
 
@@ -162,21 +162,21 @@ This is a one-line copy change in `AppLayout.tsx` or the `ReconnectBanner` compo
 
 ## Definition of Done
 
-- [ ] `TopBar` displays "Tick #<n>" — updates live when WebSocket delivers tick events
-- [ ] Tick counter shows "Tick #–" before first WebSocket message arrives
-- [ ] "Clear All" button in notification panel calls `clearNotifications()` and badge resets to 0
-- [ ] Notification panel marks all visible notifications as seen when opened
-- [ ] Dashboard shows 4 summary cards: Army, Marches, Research, Recent Battles
-- [ ] Dashboard welcome banner includes the player's username
-- [ ] ReconnectBanner copy explains what is affected while disconnected
-- [ ] No regressions in TopBar resource display or Sidebar navigation
+- [x] `TopBar` displays "Tick #<n>" — updates live when WebSocket delivers tick events
+- [x] Tick counter shows "Tick #–" before first WebSocket message arrives
+- [x] "Clear All" button in notification panel calls `clearNotifications()` and badge resets to 0
+- [x] Notification panel marks all visible notifications as seen when opened
+- [x] Dashboard shows 4 summary cards: Army, Marches, Research, Recent Battles
+- [x] Dashboard welcome banner includes the player's username
+- [x] ReconnectBanner copy explains what is affected while disconnected
+- [x] No regressions in TopBar resource display or Sidebar navigation
 
 ---
 
 ## Completion Tasks
 
-- [ ] Create completion log at `roadmap/completion_logs/phase-10.7.md`
-- [ ] Begin Phase 10.8 (March Detail & Player Battle History)
+- [x] Create completion log at `roadmap/completion_logs/phase-10.7.md`
+- [x] Begin Phase 10.8 (March Detail & Player Battle History)
 
 ---
 

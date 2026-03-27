@@ -2,7 +2,7 @@
 ### Sub-Phase of: 10 Frontend GUI Repair
 ### Remove Dead State, Consolidate CityId, and Fix the useCell Hook
 
-**Sub-Phase Status:** Pending
+**Sub-Phase Status:** Complete
 **Depends On:** Phases 10.7 (which may start using `clearNotifications`) and 10.8 (final feature phase)
 **Blocks:** 10.10 (final polish — clean codebase required for type-check and lint to pass)
 
@@ -10,9 +10,9 @@
 
 ## Prerequisite State
 
-- [ ] Phases 10.1 through 10.8 complete
-- [ ] All features wired up — nothing more will be added that could use the dead state
-- [ ] `npm run type-check` and `npm run lint` baseline recorded (current error/warning count)
+- [x] Phases 10.1 through 10.8 complete
+- [x] All features wired up — nothing more will be added that could use the dead state
+- [x] `npm run type-check` and `npm run lint` baseline recorded (current error/warning count)
 
 ---
 
@@ -154,20 +154,20 @@ Any remaining type errors are blockers — fix them before marking this phase co
 
 ## Definition of Done
 
-- [ ] `activeCityId` and `setActiveCityId` removed from `game.store.ts`
-- [ ] No references to `activeCityId` remain anywhere in `web/src/`
-- [ ] `useCell` is either deleted (Option A) or used by both MapPage and ArmyPage (Option B)
-- [ ] `currentTick` initial value is `null`; TopBar correctly shows `Tick #–` until first WS message
-- [ ] `clearNotifications` is called from the UI (either from Phase 10.7 or added here)
-- [ ] `npm run type-check` exits 0 with 0 errors
-- [ ] `npm run lint` exits 0 with 0 warnings
+- [x] `activeCityId` and `setActiveCityId` removed from `game.store.ts`
+- [x] No references to `activeCityId` remain anywhere in `web/src/`
+- [x] `useCell` is either deleted (Option A) or used by both MapPage and ArmyPage (Option B)
+- [x] `currentTick` initial value is `null`; TopBar correctly shows `Tick #–` until first WS message
+- [x] `clearNotifications` is called from the UI (either from Phase 10.7 or added here)
+- [x] `npm run type-check` exits 0 with 0 errors
+- [x] `npm run lint` exits 0 with 0 warnings
 
 ---
 
 ## Completion Tasks
 
-- [ ] Create completion log at `roadmap/completion_logs/phase-10.9.md`
-- [ ] Begin Phase 10.10 (End-to-End Integration Smoke Tests & Polish)
+- [x] Create completion log at `roadmap/completion_logs/phase-10.9.md`
+- [x] Begin Phase 10.10 (End-to-End Integration Smoke Tests & Polish)
 
 ---
 

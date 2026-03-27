@@ -2,7 +2,7 @@
 ### Sub-Phase of: 10 Frontend GUI Repair
 ### Fix Three Broken API Paths That Make Map and Settings Non-Functional
 
-**Sub-Phase Status:** Pending
+**Sub-Phase Status:** Complete
 **Depends On:** Phase 9.1 (backend is complete and routes are stable)
 **Blocks:** 10.6 (Map Page Fixes — map won't render until URL is corrected), 10.7 (Settings reads won't work until getMe is fixed)
 
@@ -10,8 +10,8 @@
 
 ## Prerequisite State
 
-- [ ] The backend is running and all routes respond correctly at the documented paths
-- [ ] `web/src/api/client.ts` has been read and all three broken lines identified
+- [x] The backend is running and all routes respond correctly at the documented paths
+- [x] `web/src/api/client.ts` has been read and all three broken lines identified
 
 ---
 
@@ -125,14 +125,14 @@ After applying fixes, verify each endpoint in the browser DevTools Network tab:
 
 ## Definition of Done
 
-- [ ] `web/src/api/client.ts` — `getMe` path corrected to `/players/me`
-- [ ] `web/src/api/client.ts` — `getMapView` path corrected to include `/view`
-- [ ] `web/src/api/client.ts` — `getCell` path corrected to include `cell/`
-- [ ] Settings page displays current email and account info without `…` placeholders
-- [ ] Map page canvas renders terrain data (not a solid dark background)
-- [ ] Map page cell inspector populates on tile click
-- [ ] Army page "Look Up Cell" returns cell data successfully
-- [ ] No regressions in other API calls (login, resources, queue, army, battles all still work)
+- [x] `web/src/api/client.ts` — `getMe` path corrected to `/players/me`
+- [x] `web/src/api/client.ts` — `getMapView` path corrected to include `/view`
+- [x] `web/src/api/client.ts` — `getCell` path corrected to include `cell/`
+- [x] Settings page displays current email and account info without `…` placeholders
+- [x] Map page canvas renders terrain data (not a solid dark background)
+- [x] Map page cell inspector populates on tile click
+- [x] Army page "Look Up Cell" returns cell data successfully
+- [x] No regressions in other API calls (login, resources, queue, army, battles all still work)
 
 ---
 
@@ -140,9 +140,9 @@ After applying fixes, verify each endpoint in the browser DevTools Network tab:
 
 When all Definition of Done items are checked:
 
-- [ ] Create completion log at `roadmap/completion_logs/phase-10.1.md`
-- [ ] Note in the log that these were silent URL mismatches, not logic bugs
-- [ ] Begin Phase 10.2 (Auth & Session Completeness)
+- [x] Create completion log at `roadmap/completion_logs/phase-10.1.md`
+- [x] Note in the log that these were silent URL mismatches, not logic bugs
+- [x] Begin Phase 10.2 (Auth & Session Completeness)
 
 ---
 

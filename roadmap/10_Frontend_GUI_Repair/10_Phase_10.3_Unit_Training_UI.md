@@ -2,7 +2,7 @@
 ### Sub-Phase of: 10 Frontend GUI Repair
 ### Build the Missing Frontend for POST /v1/cities/:id/train
 
-**Sub-Phase Status:** Pending
+**Sub-Phase Status:** Complete
 **Depends On:** Phase 10.1 (URL fixes), Phase 10.2 (cityId always available before protected pages mount)
 **Blocks:** Nothing — standalone feature
 
@@ -10,9 +10,9 @@
 
 ## Prerequisite State
 
-- [ ] Phase 10.1 and 10.2 complete
-- [ ] `POST /v1/cities/:id/train` is confirmed working in the backend (accepts `{ unitType, amount }`)
-- [ ] The backend's `UNIT_STATS` or equivalent unit type enum is known (confirm the valid
+- [x] Phase 10.1 and 10.2 complete
+- [x] `POST /v1/cities/:id/train` is confirmed working in the backend (accepts `{ unitType, amount }`)
+- [x] The backend's `UNIT_STATS` or equivalent unit type enum is known (confirm the valid
   `unitType` values accepted by the DTO)
 
 ---
@@ -156,22 +156,22 @@ export function useTrainUnits() {
 
 ## Definition of Done
 
-- [ ] `apiClient.trainUnits()` method added to `web/src/api/client.ts`
-- [ ] `useTrainUnits()` mutation hook added to `web/src/api/hooks/api.hooks.ts`
-- [ ] `TrainUnitsCard` component created with one row per unit type
-- [ ] Submitting a valid training request calls `POST /v1/cities/:id/train` (visible in Network tab, returns 201)
-- [ ] Success toast shows unit type, amount, and completion time
-- [ ] After successful training, the Queue page reflects the new training job
-- [ ] Insufficient-resource error shows inline under the appropriate unit row
-- [ ] Queue-full error shows inline message
-- [ ] The "Send March" form and `GarrisonTable` are unaffected by this change
+- [x] `apiClient.trainUnits()` method added to `web/src/api/client.ts`
+- [x] `useTrainUnits()` mutation hook added to `web/src/api/hooks/api.hooks.ts`
+- [x] `TrainUnitsCard` component created with one row per unit type
+- [x] Submitting a valid training request calls `POST /v1/cities/:id/train` (visible in Network tab, returns 201)
+- [x] Success toast shows unit type, amount, and completion time
+- [x] After successful training, the Queue page reflects the new training job
+- [x] Insufficient-resource error shows inline under the appropriate unit row
+- [x] Queue-full error shows inline message
+- [x] The "Send March" form and `GarrisonTable` are unaffected by this change
 
 ---
 
 ## Completion Tasks
 
-- [ ] Create completion log at `roadmap/completion_logs/phase-10.3.md`
-- [ ] Begin Phase 10.4 (Hospital UI)
+- [x] Create completion log at `roadmap/completion_logs/phase-10.3.md`
+- [x] Begin Phase 10.4 (Hospital UI)
 
 ---
 
