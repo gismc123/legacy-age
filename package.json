@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "description": "Legacy Age — persistent-world strategy game API",
   "private": true,
-  "license": "UNLICENSED",
+  "license": "AGPL-3.0-or-later",
   "scripts": {
     "build": "nest build",
     "start": "nest start",

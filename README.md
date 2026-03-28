@@ -63,7 +63,7 @@ REST endpoint. Scripts and bots are first-class citizens.
 ### 1 — Clone and configure
 
 ```bash
-git clone https://github.com/YOUR_USERNAME/legacy-age.git
+git clone https://github.com/gismc123/legacy-age.git
 cd legacy-age
 cp .env.example .env
 ```
